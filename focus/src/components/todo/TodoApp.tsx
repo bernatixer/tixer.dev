@@ -4,7 +4,7 @@
 
 import { FC, useEffect, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { SignedIn, SignedOut } from '@clerk/clerk-react'
+import { SignedIn, SignedOut, useSession } from '@clerk/clerk-react'
 import { useFilter, useAuthSync } from '@/hooks'
 import { useTasks } from '@/hooks/useTasks'
 import { useTags } from '@/hooks/useTags'
@@ -13,6 +13,8 @@ import { TodoBoard } from './TodoBoard'
 import { NewTaskModal } from './NewTaskModal'
 import { BlockTaskModal } from './BlockTaskModal'
 import { DonePanel } from './DonePanel'
+import { PlansDrawer } from './PlansDrawer'
+import type { PlansSession } from '@/api/plans'
 import { SignInPage } from './SignInPage'
 import { WeeklyGoals } from './WeeklyGoals'
 import { get } from '@/api'
@@ -40,7 +42,7 @@ const VersionTag: FC = () => {
 // TODO CONTENT
 // ============================================
 
-export const TodoWorkspace: FC<{ isReady: boolean; account?: ReactNode }> = ({ isReady, account }) => {
+export const TodoWorkspace: FC<{ isReady: boolean; account?: ReactNode; plansSession: PlansSession }> = ({ isReady, account, plansSession }) => {
   const { activeFilter, clear: clearFilter } = useFilter()
   const { data: tasks = [] } = useTasks(isReady)
   const { data: tags = [] } = useTags(isReady)
@@ -81,6 +83,7 @@ export const TodoWorkspace: FC<{ isReady: boolean; account?: ReactNode }> = ({ i
         onNewTask={handleNewTask}
         doneCount={doneTasks.length}
         onOpenDone={() => setIsDonePanelOpen(true)}
+        plans={<PlansDrawer key={plansSession.id} session={plansSession} />}
       />
 
       <WeeklyGoals enabled={isReady} />
@@ -117,7 +120,9 @@ export const TodoWorkspace: FC<{ isReady: boolean; account?: ReactNode }> = ({ i
 
 const TodoContent: FC = () => {
   const { isReady } = useAuthSync()
-  return <TodoWorkspace isReady={isReady} />
+  const { session } = useSession()
+  if (!session) return <div className="loading">Loading...</div>
+  return <TodoWorkspace isReady={isReady} plansSession={session} />
 }
 
 // ============================================

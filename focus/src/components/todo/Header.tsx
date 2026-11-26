@@ -42,6 +42,7 @@ interface HeaderProps {
   onNewTask: () => void
   doneCount: number
   onOpenDone: () => void
+  plans?: ReactNode
   account?: ReactNode
 }
 
@@ -52,6 +53,7 @@ export const Header: FC<HeaderProps> = ({
   onNewTask,
   doneCount,
   onOpenDone,
+  plans,
   account = <UserButton appearance={{ elements: { avatarBox: 'user-avatar' } }} />,
 }) => {
   return (
@@ -61,6 +63,7 @@ export const Header: FC<HeaderProps> = ({
           Completed
           <span className="done-counter-badge">{doneCount}</span>
         </button>
+        {plans}
         <button className="btn-new-task" onClick={onNewTask}>
           New Task
         </button>

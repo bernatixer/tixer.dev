@@ -79,6 +79,8 @@ export function initAnalytics(): boolean {
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: '*',
+      // boffin: Keep saved plan contents out of replay network recordings.
+      recordBody: false,
     },
   })
 
