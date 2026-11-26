@@ -51,6 +51,27 @@ CREATE TABLE IF NOT EXISTS weekly_goals (
 
 CREATE INDEX IF NOT EXISTS idx_weekly_goals_user_week ON weekly_goals(user_id, week_start);
 
+CREATE TABLE IF NOT EXISTS plans (
+    position INTEGER PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    timeframe TEXT NOT NULL,
+    note TEXT NOT NULL,
+    people_keys TEXT NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+    UNIQUE (user_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_plans_user_position ON plans(user_id, position);
+
+CREATE TABLE IF NOT EXISTS plan_people_labels (
+    user_id TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (user_id, name_key)
+);
+
 -- A deleted row retains only metadata so revisions cannot repeat after restore.
 CREATE TABLE IF NOT EXISTS financial_vaults (
     user_id TEXT PRIMARY KEY,

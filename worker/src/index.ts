@@ -1,10 +1,12 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { DEFAULT_AUTHORIZED_PARTIES, requireAuth, requireFinanceAuth } from "./auth";
 import { health } from "./handlers/health";
 import { getPostHog } from "./posthog";
 import { dailyStandup } from "./handlers/ai";
 import { deleteFinanceVault, getFinanceVault, putFinanceVault } from "./handlers/finance";
+import { listPlans, putPlan, setPlanArchived } from "./handlers/plans";
 import {
   createTag,
   deleteTag,
@@ -47,10 +49,10 @@ import type { Env, Variables } from "./types";
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 const ALLOWED_ORIGINS = new Set<string>(DEFAULT_AUTHORIZED_PARTIES);
-const isFinancePath = (path: string) => path === "/api/finance" || path.startsWith("/api/finance/");
+const isPrivatePath = (path: string) => /^\/api\/(?:finance|plans)(?:\/|$)/.test(path);
 
 app.use("*", async (c, next) => {
-  if (isFinancePath(c.req.path)) c.header("Cache-Control", "no-store");
+  if (isPrivatePath(c.req.path)) c.header("Cache-Control", "no-store");
   await next();
 });
 
@@ -67,7 +69,7 @@ app.use(
 // Keep pending PostHog event delivery alive past the response — Workers cancels
 // in-flight fetches the moment the handler returns otherwise.
 app.use("*", async (c, next) => {
-  if (isFinancePath(c.req.path)) return next();
+  if (isPrivatePath(c.req.path)) return next();
   await next();
   const posthog = getPostHog(c.env);
   if (posthog) c.executionCtx.waitUntil(posthog.flush());
@@ -89,6 +91,17 @@ app.route("/api/finance", financeApp);
 
 const protectedApp = new Hono<{ Bindings: Env; Variables: Variables }>();
 protectedApp.use("*", requireAuth);
+const plansApp = new Hono<{ Bindings: Env; Variables: Variables }>();
+plansApp.onError((_error, c) => c.json({ error: "Plans unavailable" }, 500));
+plansApp.use("/:id", bodyLimit({
+  maxSize: 16_384,
+  onError: c => c.json({ error: "Plan request is too large" }, 413),
+}));
+plansApp.get("/", listPlans);
+plansApp.put("/:id", putPlan);
+plansApp.patch("/:id", setPlanArchived);
+protectedApp.route("/plans", plansApp);
+
 protectedApp.get("/tasks", listTasks);
 protectedApp.post("/tasks", createTask);
 protectedApp.get("/tasks/:id", getTask);
