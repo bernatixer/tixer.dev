@@ -102,3 +102,65 @@ test('a failed plan write rolls back its new reusable names', async t => {
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await (await request()).json(), { plans: [], people: [] });
 });
+
+test('month ranges stay with their account through edits, archive and restore', async t => {
+  const { request } = setup(t);
+  const period = { start: '2027-04', end: '2027-05' };
+  const bobPeriod = { start: '2027-12', end: '2028-01' };
+  assert.equal((await request(`/${id}`, 'PUT', { ...plan, period })).status, 204);
+  assert.equal((await request(`/${id}`, 'PUT', { ...plan, period: bobPeriod }, bobToken)).status, 204);
+  const edit = { ...plan, title: 'Lisbon with friends' };
+  assert.equal((await request(`/${id}`, 'PUT', edit)).status, 204);
+  await request(`/${id}`, 'PATCH', { archived: true });
+  assert.deepEqual((await (await request()).json()).plans, [{ id, ...edit, period, archived: true }]);
+  await request(`/${id}`, 'PATCH', { archived: false });
+  assert.deepEqual((await (await request()).json()).plans, [{ id, ...edit, period, archived: false }]);
+  assert.deepEqual((await (await request('', 'GET', undefined, bobToken)).json()).plans, [
+    { id, ...plan, period: bobPeriod, archived: false },
+  ]);
+});
+
+test('a legacy timing change or explicit null clears the saved month range', async t => {
+  const { request } = setup(t);
+  const period = { start: '2027-04', end: null };
+  assert.equal((await request(`/${id}`, 'PUT', { ...plan, period })).status, 204);
+  assert.deepEqual((await (await request()).json()).plans[0].period, period);
+
+  const edit = { ...plan, when: 'Later this year' };
+  assert.equal((await request(`/${id}`, 'PUT', edit)).status, 204);
+  assert.deepEqual((await (await request()).json()).plans, [{ id, ...edit, archived: false }]);
+
+  assert.equal((await request(`/${id}`, 'PUT', { ...edit, period })).status, 204);
+  assert.equal((await request(`/${id}`, 'PUT', { ...edit, period: null })).status, 204);
+  assert.deepEqual((await (await request()).json()).plans, [{ id, ...edit, archived: false }]);
+});
+
+test('invalid periods leave saved plans and people intact', async t => {
+  const { request } = setup(t);
+  const period = { start: '2027-04', end: '2027-05' };
+  assert.equal((await request(`/${id}`, 'PUT', { ...plan, period })).status, 204);
+  const invalid = [
+    1, [], { start: '2027-04' }, { start: '2027-4', end: null }, { start: '0000-04', end: null },
+    { start: '2027-00', end: null }, { start: '2027-04-21', end: null },
+    { start: '2027-04', end: '2027-13' }, { start: '2027-04', end: '2027-03' },
+  ];
+  for (const badPeriod of invalid) {
+    const response = await request(`/${id}`, 'PUT', { ...plan, title: 'Foiled edit', people: ['Ada'], period: badPeriod });
+    assert.equal(response.status, 400);
+  }
+  assert.deepEqual(await (await request()).json(), {
+    plans: [{ id, ...plan, period, archived: false }], people: ['Jo', 'Marta'],
+  });
+});
+
+test('a failed period write rolls back the plan edit and its new people', async t => {
+  const { DB, request } = setup(t);
+  const period = { start: '2027-04', end: '2027-05' };
+  assert.equal((await request(`/${id}`, 'PUT', { ...plan, period })).status, 204);
+  DB.sqlite.exec("CREATE TRIGGER reject_period BEFORE UPDATE ON plan_periods BEGIN SELECT RAISE(ABORT, 'test failure'); END");
+  const edit = { ...plan, title: 'Plan edit', when: 'June 2027', people: ['Ada'], period: { start: '2027-06', end: null } };
+  assert.equal((await request(`/${id}`, 'PUT', edit)).status, 500);
+  assert.deepEqual(await (await request()).json(), {
+    plans: [{ id, ...plan, period, archived: false }], people: ['Jo', 'Marta'],
+  });
+});

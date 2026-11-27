@@ -65,6 +65,15 @@ CREATE TABLE IF NOT EXISTS plans (
 
 CREATE INDEX IF NOT EXISTS idx_plans_user_position ON plans(user_id, position);
 
+CREATE TABLE IF NOT EXISTS plan_periods (
+    user_id TEXT NOT NULL,
+    plan_id TEXT NOT NULL,
+    start_month TEXT NOT NULL,
+    end_month TEXT CHECK (end_month IS NULL OR end_month >= start_month),
+    PRIMARY KEY (user_id, plan_id),
+    FOREIGN KEY (user_id, plan_id) REFERENCES plans(user_id, id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS plan_people_labels (
     user_id TEXT NOT NULL,
     name_key TEXT NOT NULL,
