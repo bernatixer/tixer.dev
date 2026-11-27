@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { plansApi, type Plan, type PlanDetails, type PlansSession } from '@/api/plans'
+import { formatPlanPeriod, sortPlanTimeline } from '@/todo/planTiming'
 import { PlanEditor } from './PlanEditor'
 import '@/styles/plans.css'
 
@@ -36,8 +37,8 @@ export function PlansDrawer({ session }: { session: PlansSession }) {
   const plans = query.data?.plans ?? []
   const active = plans.filter(plan => !plan.archived)
   const archived = plans.filter(plan => plan.archived)
-  const timed = active.filter(plan => plan.when)
-  const someday = active.filter(plan => !plan.when)
+  const timed = sortPlanTimeline(active.filter(plan => plan.period || plan.when))
+  const someday = active.filter(plan => !plan.period && !plan.when)
 
   function toggleArchive() {
     setShowArchive(!showArchive)
@@ -56,11 +57,17 @@ export function PlansDrawer({ session }: { session: PlansSession }) {
   }
 
   function planRow(plan: Plan) {
+    const when = plan.period ? formatPlanPeriod(plan.period) : plan.when
+    const label = plan.when !== when ? plan.when : ''
     return (
       <li key={plan.id}>
         <button className="plans-row" type="button" disabled={write.isPending && !editor}
           onClick={() => plan.archived ? void restore(plan) : setEditor({ id: plan.id, plan })}>
-          {plan.when && <span className="plans-row__when">{plan.when}</span>}
+          {when && (
+            <span className="plans-row__when">
+              {when}{label && <small>{' '}<span aria-hidden="true">· </span>{label}</small>}
+            </span>
+          )}
           <span className="plans-row__card">
             <span className="plans-row__details">
               <strong>{plan.title}</strong>

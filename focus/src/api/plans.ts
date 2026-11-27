@@ -1,4 +1,5 @@
 import { get, patch, put, type TokenProvider } from './client'
+import type { PlanPeriod } from '@/todo/planTiming'
 
 export interface PlansSession {
   id: string
@@ -8,6 +9,7 @@ export interface PlansSession {
 export interface PlanDetails {
   title: string
   when: string
+  period?: PlanPeriod | null
   note: string
   people: string[]
 }
