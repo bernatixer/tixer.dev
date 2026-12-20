@@ -2261,6 +2261,12 @@ body.filtering .task-card.filtered-out {
    THEME OVERRIDES
    ============================================ */
 
+[data-theme="cyberDark"] .weekly-goals {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
 [data-theme="cyberDark"] .todo-board-v2 {
     gap: 20px;
 }
