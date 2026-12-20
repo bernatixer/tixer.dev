@@ -2,8 +2,8 @@
 // WEEKLY GOALS — Bono-loto card
 // ============================================
 
-import { FC, useState } from 'react'
-import { useCreateWeeklyGoal, useDeleteWeeklyGoal, useUpdateWeeklyGoal, useWeeklyGoals } from '@/hooks'
+import { FC, useEffect, useRef, useState } from 'react'
+import { useUpdateWeeklyGoal, useWeeklyGoals } from '@/hooks'
 import {
   formatWeekRange,
   goalFlavor,
@@ -19,7 +19,6 @@ import { WeeklyGoalModal } from './WeeklyGoalModal'
 
 interface CellProps {
   goal: WeeklyGoal
-  onClick: () => void
   onEdit: () => void
 }
 
@@ -63,10 +62,32 @@ const TrophyIcon: FC = () => (
   </svg>
 )
 
-const Cell: FC<CellProps> = ({ goal, onClick, onEdit }) => {
+const Cell: FC<CellProps> = ({ goal, onEdit }) => {
+  const update = useUpdateWeeklyGoal()
   const flavor = goalFlavor(goal)
   const fraction = goalProgressFraction(goal)
   const complete = isGoalComplete(goal)
+  const press = useRef<{ x: number; y: number; timer: number } | null>(null)
+  const skipClick = useRef(false)
+
+  const stopHold = () => {
+    if (press.current) window.clearTimeout(press.current.timer)
+    press.current = null
+  }
+  const cancelPress = () => {
+    if (press.current) skipClick.current = true
+    stopHold()
+  }
+  useEffect(() => stopHold, [])
+
+  const edit = (button: HTMLButtonElement) => {
+    stopHold()
+    if (button.disabled) return
+    // boffin: releasing a long press can fire a click after the editor opens.
+    skipClick.current = true
+    button.focus({ preventScroll: true })
+    onEdit()
+  }
 
   const className = [
     'wg-cell',
@@ -78,42 +99,77 @@ const Cell: FC<CellProps> = ({ goal, onClick, onEdit }) => {
     .join(' ')
 
   return (
-    <button
-      type="button"
-      className={className}
-      onClick={onClick}
-      onContextMenu={(e) => {
-        e.preventDefault()
-        onEdit()
-      }}
-      title={`${goal.title} — right-click to edit`}
-      aria-label={goal.title}
-    >
-      <span
-        className="wg-cell__fill"
-        style={{ transform: `scaleY(${fraction})` }}
-        aria-hidden
-      />
-      <span className="wg-cell__content">
-        <span className="wg-cell__title">{goal.title}</span>
-        <span className="wg-cell__state">
-          {complete ? (
-            <CheckIcon />
-          ) : flavor === 'simple' ? (
-            <span className="wg-cell__simple">·</span>
-          ) : (
-            <span className="wg-cell__counter">
-              {goal.progress}<span className="wg-cell__divider">/</span>{goal.target}
-            </span>
-          )}
+    <div className="wg-item">
+      <button
+        type="button"
+        className={className}
+        disabled={update.isPending}
+        onPointerDown={event => {
+          stopHold()
+          skipClick.current = !event.isPrimary || event.button !== 0
+          if (skipClick.current) return
+          const button = event.currentTarget
+          press.current = {
+            x: event.clientX,
+            y: event.clientY,
+            timer: window.setTimeout(() => edit(button), 500),
+          }
+        }}
+        onPointerMove={event => {
+          const start = press.current
+          if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelPress()
+        }}
+        onPointerLeave={cancelPress}
+        onPointerCancel={cancelPress}
+        onPointerUp={stopHold}
+        onClick={event => {
+          if (event.detail && skipClick.current) return
+          update.mutate({ ...goal, progress: complete ? 0 : Math.min(goal.target, goal.progress + 1) })
+        }}
+        onContextMenu={event => {
+          event.preventDefault()
+          edit(event.currentTarget)
+        }}
+        onKeyDown={event => {
+          if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return
+          if (event.key.toLowerCase() === 'e' || (event.shiftKey && event.key === 'F10')) {
+            event.preventDefault()
+            edit(event.currentTarget)
+          }
+        }}
+        title={`${goal.title} · Right-click, hold or press E to edit`}
+        aria-keyshortcuts="E Shift+F10"
+        aria-description="Right-click, hold or press E to edit"
+        aria-label={flavor === 'simple' ? goal.title : `${goal.title}, ${goal.progress} of ${goal.target}`}
+        aria-pressed={flavor === 'simple' ? complete : undefined}
+      >
+        <span
+          className="wg-cell__fill"
+          style={{ transform: `scaleY(${fraction})` }}
+          aria-hidden
+        />
+        <span className="wg-cell__content">
+          <span className="wg-cell__title">{goal.title}</span>
+          <span className="wg-cell__state">
+            {complete ? (
+              <CheckIcon />
+            ) : flavor === 'simple' ? (
+              <span className="wg-cell__simple">·</span>
+            ) : (
+              <span className="wg-cell__counter">
+                {goal.progress}<span className="wg-cell__divider">/</span>{goal.target}
+              </span>
+            )}
+          </span>
         </span>
-      </span>
-      {goal.recurring && (
-        <span className="wg-cell__badge" title="Recurring weekly">
-          <RepeatIcon />
-        </span>
-      )}
-    </button>
+        {goal.recurring && (
+          <span className="wg-cell__badge" title="Recurring weekly">
+            <RepeatIcon />
+          </span>
+        )}
+      </button>
+      {update.isError && <p role="alert" className="todo-error">Couldn’t save. Tap the goal to retry.</p>}
+    </div>
   )
 }
 
@@ -122,13 +178,8 @@ const Cell: FC<CellProps> = ({ goal, onClick, onEdit }) => {
 // ============================================
 
 export const WeeklyGoals: FC<{ enabled: boolean }> = ({ enabled }) => {
-  const { data, isLoading } = useWeeklyGoals(enabled)
-  const { mutate: updateGoal } = useUpdateWeeklyGoal()
-  const { mutate: deleteGoal } = useDeleteWeeklyGoal()
-  const { mutate: createGoal } = useCreateWeeklyGoal()
-
-  const [editingGoal, setEditingGoal] = useState<WeeklyGoal | null>(null)
-  const [isCreating, setIsCreating] = useState(false)
+  const { data, isLoading, isError, isFetching, refetch } = useWeeklyGoals(enabled)
+  const [editor, setEditor] = useState<WeeklyGoal | 'new' | null>(null)
   const [collapsed, setCollapsed] = useState(false)
 
   const goals = data?.goals ?? []
@@ -136,19 +187,6 @@ export const WeeklyGoals: FC<{ enabled: boolean }> = ({ enabled }) => {
   const completed = goals.filter(isGoalComplete).length
   const total = goals.length
   const allComplete = total > 0 && completed === total
-
-  const handleCellClick = (goal: WeeklyGoal) => {
-    if (goalFlavor(goal) === 'simple') {
-      updateGoal({
-        ...goal,
-        progress: isGoalComplete(goal) ? 0 : 1,
-      })
-      return
-    }
-    // counter — tap to +1, tap on full to reset
-    const next = isGoalComplete(goal) ? 0 : Math.min(goal.target, goal.progress + 1)
-    updateGoal({ ...goal, progress: next })
-  }
 
   if (!enabled) return null
 
@@ -191,73 +229,52 @@ export const WeeklyGoals: FC<{ enabled: boolean }> = ({ enabled }) => {
             </span>
           )}
         </div>
-        <div className="weekly-goals__meta">
-          <span className={`weekly-goals__tally ${allComplete ? 'weekly-goals__tally--won' : ''}`}>
-            <span className="weekly-goals__tally-num">{completed}</span>
-            <span className="weekly-goals__tally-divider">/</span>
-            <span className="weekly-goals__tally-den">{total}</span>
-          </span>
-        </div>
+        {data && (
+          <div className="weekly-goals__meta">
+            <span className={`weekly-goals__tally ${allComplete ? 'weekly-goals__tally--won' : ''}`}>
+              <span className="weekly-goals__tally-num">{completed}</span>
+              <span className="weekly-goals__tally-divider">/</span>
+              <span className="weekly-goals__tally-den">{total}</span>
+            </span>
+          </div>
+        )}
       </header>
 
-      {!collapsed && (
+      {isError && (
+        <div className="todo-error" role="alert">
+          Couldn’t load weekly goals. <button disabled={isFetching} onClick={() => refetch()}>Retry goals</button>
+        </div>
+      )}
+      {!collapsed && isLoading && <div className="weekly-goals__loading" role="status">Loading goals…</div>}
+      {!collapsed && data && (
         <div className={`weekly-goals__grid ${allComplete ? 'weekly-goals__grid--won' : ''}`}>
-          {isLoading && total === 0 ? (
-            <div className="weekly-goals__loading">Loading goals…</div>
-          ) : (
-            <>
-              {goals.map((goal) => (
-                <Cell
-                  key={goal.id}
-                  goal={goal}
-                  onClick={() => handleCellClick(goal)}
-                  onEdit={() => setEditingGoal(goal)}
-                />
-              ))}
-              <button
-                type="button"
-                className="wg-cell wg-cell--add"
-                onClick={() => setIsCreating(true)}
-                aria-label="Add weekly goal"
-                title="Add weekly goal"
-              >
-                <span className="wg-cell__add-plus">+</span>
-                <span className="wg-cell__add-label">ADD GOAL</span>
-              </button>
-            </>
-          )}
+          {goals.map((goal) => (
+            <Cell
+              key={goal.id}
+              goal={goal}
+              onEdit={() => setEditor(goal)}
+            />
+          ))}
+          <button
+            type="button"
+            className="wg-cell wg-cell--add"
+            onClick={() => setEditor('new')}
+            aria-label="Add weekly goal"
+            title="Add weekly goal"
+          >
+            <span className="wg-cell__add-plus">+</span>
+            <span className="wg-cell__add-label">ADD GOAL</span>
+          </button>
         </div>
       )}
 
-      <WeeklyGoalModal
-        isOpen={isCreating}
-        weekStart={weekStart ?? null}
-        onClose={() => setIsCreating(false)}
-        onSubmit={(payload) => {
-          createGoal(payload)
-          setIsCreating(false)
-        }}
-      />
-
-      <WeeklyGoalModal
-        isOpen={!!editingGoal}
-        weekStart={editingGoal?.weekStart ?? null}
-        existing={editingGoal ?? undefined}
-        onClose={() => setEditingGoal(null)}
-        onDelete={() => {
-          if (editingGoal) deleteGoal(editingGoal.id)
-          setEditingGoal(null)
-        }}
-        onSubmit={(payload) => {
-          if (editingGoal) {
-            updateGoal({
-              ...editingGoal,
-              ...payload,
-            })
-          }
-          setEditingGoal(null)
-        }}
-      />
+      {editor && (
+        <WeeklyGoalModal
+          weekStart={weekStart}
+          existing={editor === 'new' ? undefined : editor}
+          onClose={() => setEditor(null)}
+        />
+      )}
     </section>
   )
 }

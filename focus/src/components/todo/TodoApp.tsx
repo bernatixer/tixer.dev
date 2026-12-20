@@ -44,7 +44,8 @@ const VersionTag: FC = () => {
 
 export const TodoWorkspace: FC<{ isReady: boolean; account?: ReactNode; plansSession: PlansSession }> = ({ isReady, account, plansSession }) => {
   const { activeFilter, clear: clearFilter } = useFilter()
-  const { data: tasks = [] } = useTasks(isReady)
+  const taskQuery = useTasks(isReady)
+  const tasks = taskQuery.data ?? []
   const { data: tags = [] } = useTags(isReady)
 
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -81,19 +82,28 @@ export const TodoWorkspace: FC<{ isReady: boolean; account?: ReactNode; plansSes
         availableTags={availableTags}
         onClearFilter={clearFilter}
         onNewTask={handleNewTask}
-        doneCount={doneTasks.length}
+        doneCount={taskQuery.data && doneTasks.length}
         onOpenDone={() => setIsDonePanelOpen(true)}
         plans={<PlansDrawer key={plansSession.id} session={plansSession} />}
       />
 
       <WeeklyGoals enabled={isReady} />
 
-      <TodoBoard
-        activeFilter={activeFilter}
-        availableTags={availableTags}
-        onAddTask={handleAddTaskToColumn}
-        onBlockTask={handleBlockTask}
-      />
+      {taskQuery.isError && (
+        <div className="todo-error" role="alert">
+          Couldn’t load tasks. <button disabled={taskQuery.isFetching} onClick={() => taskQuery.refetch()}>Retry tasks</button>
+        </div>
+      )}
+      {taskQuery.isLoading && <div role="status">Loading tasks…</div>}
+      {taskQuery.data && (
+        <TodoBoard
+          tasks={taskQuery.data}
+          activeFilter={activeFilter}
+          availableTags={availableTags}
+          onAddTask={handleAddTaskToColumn}
+          onBlockTask={handleBlockTask}
+        />
+      )}
 
       <NewTaskModal
         isOpen={isModalOpen}

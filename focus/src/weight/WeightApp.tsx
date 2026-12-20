@@ -114,12 +114,11 @@ function TodayForm({ entries, goals, onSave }: { entries: WeightEntry[]; goals: 
   // Steppers start from the last weigh-in so a typical day is a couple of taps.
   const step = (delta: number) => setWeight(((weight === '' ? previous?.weightKg ?? 80 : value) + delta).toFixed(2))
   const [locking, setLocking] = useState(false)
-  // Blink the reading like a scale settling before it saves.
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!valid || locking) return
     setLocking(true)
-    setTimeout(() => void onSave(value).catch(() => undefined).finally(() => setLocking(false)), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900)
+    void onSave(value).catch(() => undefined).finally(() => setLocking(false))
   }
   return <form className={`weight-today${locking ? ' is-locking' : ''}`} onSubmit={submit}>
     <div className="weight-today__glow" aria-hidden="true" />
@@ -130,12 +129,12 @@ function TodayForm({ entries, goals, onSave }: { entries: WeightEntry[]; goals: 
     </div>
     <div className="weight-scale">
       <label className="weight-scale__display">
-        <input type="number" inputMode="decimal" required min="20" max="400" step="0.05" aria-label="Today's weight in kg" placeholder={previous ? previous.weightKg.toFixed(2) : '00.00'} value={weight} onChange={e => setWeight(e.target.value)} autoFocus />
+        <input type="number" inputMode="decimal" required min="20" max="400" step="0.05" aria-label="Today's weight in kg" placeholder={previous ? previous.weightKg.toFixed(2) : '00.00'} value={weight} onChange={e => setWeight(e.target.value)} disabled={locking} autoFocus={matchMedia('(hover: hover)').matches} />
         <span className="weight-scale__unit">kg</span>
       </label>
       <div className="weight-scale__buttons">
-        <button type="button" aria-label="Decrease by 0.05 kg" onClick={() => step(-0.05)}>−</button>
-        <button type="button" aria-label="Increase by 0.05 kg" onClick={() => step(0.05)}>+</button>
+        <button type="button" aria-label="Decrease by 0.05 kg" disabled={locking} onClick={() => step(-0.05)}>−</button>
+        <button type="button" aria-label="Increase by 0.05 kg" disabled={locking} onClick={() => step(0.05)}>+</button>
       </div>
       <div className="weight-scale__feet" aria-hidden="true"><i /><i /></div>
     </div>
@@ -144,7 +143,7 @@ function TodayForm({ entries, goals, onSave }: { entries: WeightEntry[]; goals: 
         {previous && <div><dt>{valid ? 'vs' : 'Last'} · {shortDate(previous.date)}</dt><dd>{valid ? <span className={value - previous.weightKg <= 0 ? 'weight-stat--good' : 'weight-stat--bad'}>{signed(value - previous.weightKg)} kg</span> : kg(previous.weightKg)}</dd></div>}
         {goal && <div><dt>{valid ? 'vs goal today' : 'Goal today'}</dt><dd>{valid ? <span className={value - goal.weightKg <= 0 ? 'weight-stat--good' : 'weight-stat--bad'}>{signed(value - goal.weightKg)} kg</span> : kg(goal.weightKg)}</dd></div>}
       </dl>
-      <button type="submit" className="finance-primary weight-today__submit" disabled={!valid || locking}>{locking ? 'Reading…' : 'Log weight ↵'}</button>
+      <button type="submit" className="finance-primary weight-today__submit" disabled={!valid || locking}>{locking ? 'Saving…' : 'Log weight ↵'}</button>
       {streak > 0 && <small className="weight-today__streak"><span aria-hidden="true">{Array.from({ length: Math.min(streak, 7) }, (_, i) => <i key={i} />)}</span>{streak}-day streak, keep it going</small>}
     </div>
     </div>

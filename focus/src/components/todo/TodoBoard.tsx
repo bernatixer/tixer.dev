@@ -9,6 +9,7 @@ import {
   DragOverEvent,
   DragOverlay,
   DragStartEvent,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
@@ -18,11 +19,11 @@ import {
   CollisionDetection,
   getFirstCollision,
 } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy, rectSortingStrategy } from '@dnd-kit/sortable'
+import { sortableKeyboardCoordinates, SortableContext, verticalListSortingStrategy, rectSortingStrategy } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import type { Task, ColumnId, TagConfig, TagId } from '@/todo/types'
 import { COLUMNS } from '@/todo/types'
-import { useTasks, useMoveTask } from '@/hooks/useTasks'
+import { useMoveTask } from '@/hooks/useTasks'
 import { TaskCard } from './TaskCard'
 
 type SortMode = 'manual' | 'priority' | 'dueDate' | 'newest' | 'oldest'
@@ -124,6 +125,7 @@ interface PendingMove {
 }
 
 interface TodoBoardProps {
+  tasks: Task[]
   activeFilter: TagId | null
   availableTags: TagConfig[]
   onAddTask: (columnId: ColumnId) => void
@@ -218,12 +220,12 @@ const SidebarSection: FC<SidebarSectionProps> = ({
 // ============================================
 
 export const TodoBoard: FC<TodoBoardProps> = ({
+  tasks,
   activeFilter,
   availableTags,
   onAddTask,
   onBlockTask,
 }) => {
-  const { data: tasks = [] } = useTasks()
   const { mutate: moveTask } = useMoveTask()
   const [activeTask, setActiveTask] = useState<Task | null>(null)
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null)
@@ -246,6 +248,7 @@ export const TodoBoard: FC<TodoBoardProps> = ({
   }, [tasks, pendingMove])
 
   const sensors = useSensors(
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
     })
@@ -261,7 +264,12 @@ export const TodoBoard: FC<TodoBoardProps> = ({
     const withoutTask = tasks.filter(t => t.id !== pendingMove.taskId)
     const targetColumnTasks = withoutTask.filter(t => t.columnId === pendingMove.targetColumnId)
     const otherTasks = withoutTask.filter(t => t.columnId !== pendingMove.targetColumnId)
-    const updatedTask = { ...task, columnId: pendingMove.targetColumnId }
+    // Manual sorting uses order, so splicing alone would hide the drag preview.
+    const before = targetColumnTasks[pendingMove.targetIndex - 1]
+    const after = targetColumnTasks[pendingMove.targetIndex]
+    const order = before && after ? (before.order + after.order) / 2
+      : before ? before.order + 1 : after ? after.order - 1 : 0
+    const updatedTask = { ...task, columnId: pendingMove.targetColumnId, order }
     targetColumnTasks.splice(pendingMove.targetIndex, 0, updatedTask)
 
     return [...otherTasks, ...targetColumnTasks]
@@ -302,7 +310,7 @@ export const TodoBoard: FC<TodoBoardProps> = ({
       const overTask = displayTasks.find(t => t.id === overId)
       if (overTask && draggedTask.id !== overTask.id) {
         const columnTasks = displayTasks.filter(
-          t => t.columnId === overTask.columnId && t.id !== activeId
+          t => t.columnId === overTask.columnId && (event.activatorEvent instanceof KeyboardEvent || t.id !== activeId)
         )
         const overIndex = columnTasks.findIndex(t => t.id === overId)
         nextMove = {

@@ -3,6 +3,7 @@
 // ============================================
 
 import { FC, useState, FormEvent, useEffect, KeyboardEvent as ReactKeyboardEvent, useRef, MouseEvent } from 'react'
+import { TodoDialog } from './TodoDialog'
 import type { ColumnId, Milestone, Priority, TagConfig, TagId, TaskType } from '@/todo/types'
 import { TASK_TYPES, TASK_TYPES_BY_ID } from '@/todo/types'
 import { useCreateTask } from '@/hooks/useTasks'
@@ -33,7 +34,11 @@ const TypeSelector: FC<TypeSelectorProps> = ({ value, onChange }) => {
       }
     }
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false)
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        setIsOpen(false)
+        wrapperRef.current?.querySelector('button')?.focus()
+      }
     }
     document.addEventListener('mousedown', handleClickOutside)
     document.addEventListener('keydown', handleEsc)
@@ -64,6 +69,8 @@ const TypeSelector: FC<TypeSelectorProps> = ({ value, onChange }) => {
         type="button"
         className="type-selector-trigger"
         onClick={handleToggle}
+        aria-label={`Type: ${config.name}`}
+        aria-expanded={isOpen}
         title={`Type: ${config.name}`}
       >
         <span className="type-selector-icon">{config.icon}</span>
@@ -121,13 +128,13 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
   const [milestones, setMilestones] = useState<Milestone[]>([])
   const [newMilestoneText, setNewMilestoneText] = useState('')
 
-  const titleInputRef = useRef<HTMLInputElement>(null)
   const milestoneInputRef = useRef<HTMLInputElement>(null)
-  const { mutate: createTask, isPending } = useCreateTask()
+  const { mutate: createTask, isPending, isError, reset } = useCreateTask()
 
   // Reset on open
   useEffect(() => {
     if (!isOpen) return
+    reset()
     setColumnId(initialColumnId as ColumnId)
     setTitle('')
     setDescription('')
@@ -139,19 +146,7 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
     setUrl('')
     setMilestones([])
     setNewMilestoneText('')
-    // Defer focus so the input is mounted
-    requestAnimationFrame(() => titleInputRef.current?.focus())
-  }, [isOpen, initialColumnId])
-
-  // ESC closes
-  useEffect(() => {
-    if (!isOpen) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
+  }, [isOpen, initialColumnId, reset])
 
   const handleMilestoneToggle = (milestoneId: string) => {
     setMilestones(prev => prev.map(m => (m.id === milestoneId ? { ...m, completed: !m.completed } : m)))
@@ -173,7 +168,8 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
     if (e.key === 'Enter') {
       e.preventDefault()
       handleAddMilestone()
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && newMilestoneText) {
+      e.preventDefault()
       setNewMilestoneText('')
     }
   }
@@ -208,19 +204,17 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
     : `What ${taskType} to capture?`
 
   return (
-    <div className="new-task-overlay" onClick={onClose}>
-      <div className="new-task-card-wrapper" onClick={e => e.stopPropagation()}>
-        <form
-          onSubmit={handleSubmit}
-          className={`task-card variant-active priority-${priority} new-task-card`}
-        >
+    <TodoDialog label="New task" busy={isPending} onClose={onClose}>
+      <form className="new-task-card-wrapper" onSubmit={handleSubmit}>
+        <fieldset disabled={isPending} className={`task-card variant-active priority-${priority} new-task-card`}>
           {/* Header: status, type, title */}
           <div className="task-header">
             <div className="task-title-row">
               <StatusCircle columnId={columnId} onChange={setColumnId} size={18} />
               <TypeSelector value={taskType} onChange={setTaskType} />
               <input
-                ref={titleInputRef}
+                required
+                aria-label="Task title"
                 type="text"
                 className="new-task-title-input"
                 value={title}
@@ -232,6 +226,7 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
 
           {/* Description — always visible, Linear-style borderless */}
           <textarea
+            aria-label="Description"
             className="new-task-description-input"
             value={description}
             onChange={e => setDescription(e.target.value)}
@@ -243,6 +238,7 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
           {taskType !== 'task' && (
             <input
               type="url"
+              aria-label="Link"
               className="new-task-url-input"
               value={url}
               onChange={e => setUrl(e.target.value)}
@@ -266,6 +262,8 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
               />
             </div>
           )}
+
+          {isError && <p className="todo-error" role="alert">Couldn’t create the task. Try again.</p>}
 
           {/* Footer: pills + actions */}
           <div className="task-footer">
@@ -299,8 +297,8 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
               </button>
             </div>
           </div>
-        </form>
-      </div>
-    </div>
+        </fieldset>
+      </form>
+    </TodoDialog>
   )
 }

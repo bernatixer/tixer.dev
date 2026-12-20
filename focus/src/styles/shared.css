@@ -43,6 +43,20 @@ body {
     min-height: 100vh;
 }
 
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
 ::selection {
     background: var(--acid);
     color: var(--void);
@@ -64,6 +78,17 @@ a:hover {
     padding: 80px 24px 120px;
 }
 
+/* Keep mobile browsers from zooming in when a field gets focus. */
+@media (hover: none), (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"],
+        .new-task-title-input, .weight-scale__display input, .weight-telegram__code,
+        .finance-checkin-row .finance-amount-input),
+    textarea,
+    select {
+        font-size: 16px !important;
+    }
+}
+
 /* Section */
 section {
     margin-bottom: 64px;
@@ -80,33 +105,26 @@ section {
 
 /* Tooltip */
 .tooltip {
-    position: relative;
+    background: none;
+    color: inherit;
+    font: inherit;
+    border: 0;
     border-bottom: 1px dotted var(--acid);
     cursor: help;
 }
 
-.tooltip::after {
-    content: attr(data-tip);
+.tooltip + [role="tooltip"] {
     position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 3px 6px;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: max-content;
+    max-width: 100%;
+    transform: translateY(-100%);
+    padding: 6px 10px;
     background: var(--acid);
     color: var(--void);
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
-    font-size: 0.55rem;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s, visibility 0.2s;
-    margin-bottom: 4px;
-}
-
-.tooltip:hover::after {
-    opacity: 1;
-    visibility: visible;
+    font: 0.8rem/1.5 var(--font-mono, 'JetBrains Mono', monospace);
+    z-index: 1;
 }
 
 /* Footer */
@@ -161,4 +179,3 @@ footer {
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--void); }
 ::-webkit-scrollbar-thumb { background: var(--acid); }
-

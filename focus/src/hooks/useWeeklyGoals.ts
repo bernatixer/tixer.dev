@@ -36,33 +36,35 @@ export function useCreateWeeklyGoal() {
 export function useUpdateWeeklyGoal() {
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey: weeklyGoalKeys.all,
     mutationFn: (goal: WeeklyGoal) => weeklyGoalsApi.update(goal.id, goal),
     onMutate: async (goal) => {
       await queryClient.cancelQueries({ queryKey: weeklyGoalKeys.all })
-      const key = weeklyGoalKeys.list(goal.weekStart)
-      const prev = queryClient.getQueryData<WeeklyGoalsResponse>(key)
-      if (prev) {
-        queryClient.setQueryData<WeeklyGoalsResponse>(key, {
-          ...prev,
-          goals: prev.goals.map(g => (g.id === goal.id ? goal : g)),
-        })
-      }
-      // Also patch the "current" cache entry if we used it
-      const currentKey = weeklyGoalKeys.list()
-      const current = queryClient.getQueryData<WeeklyGoalsResponse>(currentKey)
-      if (current && current.weekStart === goal.weekStart) {
-        queryClient.setQueryData<WeeklyGoalsResponse>(currentKey, {
-          ...current,
-          goals: current.goals.map(g => (g.id === goal.id ? goal : g)),
-        })
-      }
-      return { prev, key }
+      const filter = { queryKey: weeklyGoalKeys.all }
+      const previous = queryClient.getQueriesData<WeeklyGoalsResponse>(filter)
+      queryClient.setQueriesData<WeeklyGoalsResponse>(filter, data =>
+        data?.weekStart === goal.weekStart
+          ? { ...data, goals: data.goals.map(g => g.id === goal.id ? goal : g) }
+          : data
+      )
+      return previous
     },
-    onError: (_err, _goal, ctx) => {
-      if (ctx?.prev) queryClient.setQueryData(ctx.key, ctx.prev)
+    onError: (_error, goal, previous) => {
+      // boffin: roll back only this goal so another tap in the same week survives.
+      for (const [key, data] of previous ?? []) {
+        const original = data?.goals.find(g => g.id === goal.id)
+        if (!original) continue
+        queryClient.setQueryData<WeeklyGoalsResponse>(key, current =>
+          current?.weekStart === goal.weekStart
+            ? { ...current, goals: current.goals.map(g => g.id === goal.id ? original : g) }
+            : current
+        )
+      }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: weeklyGoalKeys.all })
+      if (queryClient.isMutating({ mutationKey: weeklyGoalKeys.all }) === 1) {
+        queryClient.invalidateQueries({ queryKey: weeklyGoalKeys.all })
+      }
     },
   })
 }

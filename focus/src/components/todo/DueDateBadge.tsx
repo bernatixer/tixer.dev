@@ -2,7 +2,7 @@
 // DUE DATE BADGE COMPONENT
 // ============================================
 
-import { FC, MouseEvent, useEffect, useRef, useState } from 'react'
+import { FC, MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDueDate } from '@/hooks/useAppState'
 import { MiniCalendar, formatDateLocal } from './MiniCalendar'
 
@@ -30,6 +30,24 @@ export const DueDateBadge: FC<DueDateBadgeProps> = ({ dueDate, onChange }) => {
   const wrapperRef = useRef<HTMLSpanElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
 
+  useLayoutEffect(() => {
+    const popup = popoverRef.current
+    const trigger = wrapperRef.current
+    if (!isOpen || !popup || !trigger) return
+
+    const place = () => {
+      const rect = trigger.getBoundingClientRect()
+      const left = Math.max(12, Math.min(rect.right - popup.offsetWidth, document.documentElement.clientWidth - popup.offsetWidth - 12))
+      popup.style.left = `${left - rect.left}px`
+      const above = rect.bottom + popup.offsetHeight + 10 > window.innerHeight && rect.top > popup.offsetHeight + 10
+      popup.style.top = above ? 'auto' : 'calc(100% + 6px)'
+      popup.style.bottom = above ? 'calc(100% + 6px)' : 'auto'
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [isOpen])
+
   useEffect(() => {
     if (!isOpen) return
     const handleClickOutside = (e: globalThis.MouseEvent) => {
@@ -41,7 +59,11 @@ export const DueDateBadge: FC<DueDateBadgeProps> = ({ dueDate, onChange }) => {
       }
     }
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false)
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        setIsOpen(false)
+        wrapperRef.current?.querySelector('button')?.focus()
+      }
     }
     document.addEventListener('mousedown', handleClickOutside)
     document.addEventListener('keydown', handleEsc)
@@ -59,18 +81,23 @@ export const DueDateBadge: FC<DueDateBadgeProps> = ({ dueDate, onChange }) => {
     setIsOpen(prev => !prev)
   }
 
+  const close = () => {
+    setIsOpen(false)
+    wrapperRef.current?.querySelector('button')?.focus()
+  }
+
   const handleSelect = (dateStr: string) => {
     if (!onChange) return
     const next = new Date(`${dateStr}T12:00:00`)
     onChange(next)
-    setIsOpen(false)
+    close()
   }
 
   const handleQuick = (offsetDays: number | null, e: MouseEvent) => {
     if (!onChange) return
     e.stopPropagation()
     onChange(quickOption(offsetDays))
-    setIsOpen(false)
+    close()
   }
 
   const triggerClass = onChange
@@ -81,14 +108,12 @@ export const DueDateBadge: FC<DueDateBadgeProps> = ({ dueDate, onChange }) => {
 
   return (
     <span ref={wrapperRef} className="due-date-wrapper">
-      <span
-        className={triggerClass}
-        onClick={handleClick}
-        title={onChange ? 'Click to edit due date' : undefined}
-        style={onChange ? { cursor: 'pointer' } : undefined}
-      >
-        {label}
-      </span>
+      {onChange ? (
+        <button type="button" className={triggerClass} onClick={handleClick} aria-expanded={isOpen}
+          aria-label={dateInfo ? `Edit due date, ${label}` : label} title="Edit due date">
+          {label}
+        </button>
+      ) : <span className={triggerClass}>{label}</span>}
       {isOpen && onChange && (
         <div
           ref={popoverRef}

@@ -40,7 +40,7 @@ interface HeaderProps {
   availableTags: TagConfig[]
   onClearFilter: () => void
   onNewTask: () => void
-  doneCount: number
+  doneCount?: number
   onOpenDone: () => void
   plans?: ReactNode
   account?: ReactNode
@@ -59,9 +59,9 @@ export const Header: FC<HeaderProps> = ({
   return (
     <AppHeader mode="todo" onLeaveBoard={leaveBoard}>
         <FilterIndicator activeFilter={activeFilter} availableTags={availableTags} onClear={onClearFilter} />
-        <button className="header-btn done-counter" onClick={onOpenDone}>
+        <button className="header-btn done-counter" onClick={onOpenDone} disabled={doneCount === undefined}>
           Completed
-          <span className="done-counter-badge">{doneCount}</span>
+          <span className="done-counter-badge">{doneCount ?? '…'}</span>
         </button>
         {plans}
         <button className="btn-new-task" onClick={onNewTask}>

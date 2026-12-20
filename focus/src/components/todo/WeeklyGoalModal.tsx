@@ -2,8 +2,10 @@
 // WEEKLY GOAL MODAL — create / edit
 // ============================================
 
-import { FC, FormEvent, useEffect, useRef, useState } from 'react'
-import type { WeeklyGoal, WeeklyGoalCreate } from '@/todo/goals'
+import { FC, FormEvent, useState } from 'react'
+import { useCreateWeeklyGoal, useDeleteWeeklyGoal, useUpdateWeeklyGoal } from '@/hooks'
+import { TodoDialog } from './TodoDialog'
+import type { WeeklyGoal } from '@/todo/goals'
 import { mondayOf } from '@/todo/goals'
 
 type GoalKind = 'simple' | 'counter'
@@ -12,57 +14,24 @@ const detectKind = (goal: WeeklyGoal | undefined): GoalKind =>
   goal && goal.target > 1 ? 'counter' : 'simple'
 
 interface WeeklyGoalModalProps {
-  isOpen: boolean
-  weekStart: string | null
+  weekStart?: string
   existing?: WeeklyGoal
   onClose: () => void
-  onSubmit: (payload: WeeklyGoalCreate) => void
-  onDelete?: () => void
 }
 
-export const WeeklyGoalModal: FC<WeeklyGoalModalProps> = ({
-  isOpen,
-  weekStart,
-  existing,
-  onClose,
-  onSubmit,
-  onDelete,
-}) => {
-  const [title, setTitle] = useState('')
-  const [kind, setKind] = useState<GoalKind>('simple')
-  const [target, setTarget] = useState(3)
-  const [recurring, setRecurring] = useState(false)
-  const titleRef = useRef<HTMLInputElement>(null)
+export const WeeklyGoalModal: FC<WeeklyGoalModalProps> = ({ weekStart, existing, onClose }) => {
+  const [title, setTitle] = useState(existing?.title ?? '')
+  const [kind, setKind] = useState<GoalKind>(detectKind(existing))
+  const [target, setTarget] = useState(existing && existing.target > 1 ? existing.target : 3)
+  const [recurring, setRecurring] = useState(existing?.recurring ?? false)
+  const create = useCreateWeeklyGoal()
+  const update = useUpdateWeeklyGoal()
+  const remove = useDeleteWeeklyGoal()
+  const pending = create.isPending || update.isPending || remove.isPending
 
-  useEffect(() => {
-    if (!isOpen) return
-    if (existing) {
-      setTitle(existing.title)
-      setKind(detectKind(existing))
-      setTarget(existing.target > 1 ? existing.target : 3)
-      setRecurring(existing.recurring)
-    } else {
-      setTitle('')
-      setKind('simple')
-      setTarget(3)
-      setRecurring(false)
-    }
-    requestAnimationFrame(() => titleRef.current?.focus())
-  }, [isOpen, existing])
-
-  useEffect(() => {
-    if (!isOpen) return
-    const handler = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [isOpen, onClose])
-
-  if (!isOpen) return null
-
-  const handleSubmit = (e?: FormEvent) => {
-    e?.preventDefault()
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    if (pending) return
     const trimmed = title.trim()
     if (!trimmed) return
 
@@ -71,25 +40,26 @@ export const WeeklyGoalModal: FC<WeeklyGoalModalProps> = ({
       ? Math.min(existing.progress, resolvedTarget)
       : 0
 
-    onSubmit({
-      weekStart: weekStart ?? mondayOf(new Date()),
+    const payload = {
+      weekStart: existing?.weekStart ?? weekStart ?? mondayOf(new Date()),
       title: trimmed,
       target: resolvedTarget,
       progress: resolvedProgress,
       recurring,
       order: existing?.order ?? Date.now(),
-    })
+    }
+    remove.reset()
+    if (existing) update.mutate({ ...existing, ...payload }, { onSuccess: onClose })
+    else create.mutate(payload, { onSuccess: onClose })
   }
 
-  const isEdit = !!existing
-
   return (
-    <div className="new-task-overlay" onClick={onClose}>
-      <div className="new-task-card-wrapper" onClick={(e) => e.stopPropagation()}>
-        <form onSubmit={handleSubmit} className="task-card variant-active wg-modal">
+    <TodoDialog label={existing ? 'Edit weekly goal' : 'New weekly goal'} busy={pending} onClose={onClose}>
+      <form className="new-task-card-wrapper" onSubmit={handleSubmit}>
+        <fieldset disabled={pending} className="task-card variant-active wg-modal">
           <div className="wg-modal__header">
             <span className="wg-modal__heading">
-              {isEdit ? 'Edit weekly goal' : 'New weekly goal'}
+              {existing ? 'Edit weekly goal' : 'New weekly goal'}
             </span>
             <button type="button" className="wg-modal__close" onClick={onClose} aria-label="Close">
               ×
@@ -97,7 +67,8 @@ export const WeeklyGoalModal: FC<WeeklyGoalModalProps> = ({
           </div>
 
           <input
-            ref={titleRef}
+            aria-label="Goal title"
+            required
             type="text"
             className="wg-modal__title-input"
             value={title}
@@ -157,14 +128,19 @@ export const WeeklyGoalModal: FC<WeeklyGoalModalProps> = ({
             <span>Recurring — refresh every Monday with progress reset</span>
           </label>
 
+          {!pending && (create.isError || update.isError || remove.isError) && (
+            <p className="todo-error" role="alert">
+              {remove.isError ? 'Couldn’t delete this goal.' : 'Couldn’t save this goal.'} Try again.
+            </p>
+          )}
           <div className="wg-modal__actions">
-            {isEdit && onDelete && (
+            {existing && (
               <button
                 type="button"
-                onClick={onDelete}
+                onClick={() => remove.mutate(existing.id, { onSuccess: onClose })}
                 className="wg-modal__delete-btn"
               >
-                Delete
+                {remove.isPending ? 'Deleting…' : 'Delete'}
               </button>
             )}
             <button type="button" onClick={onClose} className="new-task-btn-cancel">
@@ -175,11 +151,11 @@ export const WeeklyGoalModal: FC<WeeklyGoalModalProps> = ({
               className="new-task-btn-create"
               disabled={!title.trim()}
             >
-              {isEdit ? 'Save' : 'Create'}
+              {create.isPending || update.isPending ? 'Saving…' : existing ? 'Save' : 'Create'}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+        </fieldset>
+      </form>
+    </TodoDialog>
   )
 }

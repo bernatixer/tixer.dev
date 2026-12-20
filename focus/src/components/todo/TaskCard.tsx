@@ -200,6 +200,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     isDragging,
   } = useSortable({
     id: task.id,
@@ -272,7 +273,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   }
 
   // --- Title editing ---
-  const handleTitleDoubleClick = (e: MouseEvent) => {
+  const handleEditTitle = (e: MouseEvent) => {
     e.stopPropagation()
     setIsEditingTitle(true)
   }
@@ -372,6 +373,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
         {isEditingDescription ? (
           <textarea
             ref={descriptionRef}
+            aria-label="Task description"
             className="task-description-input"
             value={descriptionValue}
             onChange={e => setDescriptionValue(e.target.value)}
@@ -380,12 +382,13 @@ export const TaskCard: FC<TaskCardProps> = memo(({
             placeholder="Add a description..."
           />
         ) : (
-          <div
+          <button
+            type="button"
             className={`task-description ${!task.description ? 'empty' : ''}`}
             onClick={handleDescriptionClick}
           >
             {task.description || 'Add a description...'}
-          </div>
+          </button>
         )}
       </div>
 
@@ -404,6 +407,9 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       )}
 
       <div className="task-expanded-actions">
+        <button type="button" className="task-action-btn visible" onClick={handleEditTitle}>
+          Edit title
+        </button>
         {onBlockTask && task.columnId !== 'blocked' && task.columnId !== 'done' && (
           <button className="task-action-btn visible" onClick={handleBlockClick} title="Block this task">
             Block
@@ -414,6 +420,25 @@ export const TaskCard: FC<TaskCardProps> = memo(({
         </button>
       </div>
     </div>
+  )
+
+  const dragHandle = isDraggable && (
+    <span
+      ref={setActivatorNodeRef}
+      className="drag-handle"
+      {...attributes}
+      {...listeners}
+      onPointerDown={isActive ? undefined : event => listeners?.onPointerDown(event)}
+      aria-label={`Reorder ${task.title}`}
+      title="Drag to reorder or press Space and use the arrow keys"
+      onClick={e => e.stopPropagation()}
+    >
+      <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="3" r="1" /><circle cx="8" cy="3" r="1" />
+        <circle cx="4" cy="7" r="1" /><circle cx="8" cy="7" r="1" />
+        <circle cx="4" cy="11" r="1" /><circle cx="8" cy="11" r="1" />
+      </svg>
+    </span>
   )
 
   // Build class names
@@ -440,8 +465,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
         data-age={ageState}
         data-tags={task.tags.join(',')}
         onClick={handleCardClick}
-        {...attributes}
-        {...listeners}
+        onPointerDown={event => listeners?.onPointerDown(event)}
       >
         <div className="task-header">
           <div className="task-title-row">
@@ -450,6 +474,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
             {isEditingTitle ? (
               <input
                 ref={titleInputRef}
+                aria-label="Task title"
                 className="task-title-input"
                 value={titleValue}
                 onChange={e => setTitleValue(e.target.value)}
@@ -458,10 +483,11 @@ export const TaskCard: FC<TaskCardProps> = memo(({
                 onClick={e => e.stopPropagation()}
               />
             ) : (
-              <span className="task-title" onDoubleClick={handleTitleDoubleClick}>
+              <span className="task-title" onDoubleClick={handleEditTitle}>
                 {task.title}
               </span>
             )}
+            {dragHandle}
             <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
           </div>
         </div>
@@ -526,16 +552,12 @@ export const TaskCard: FC<TaskCardProps> = memo(({
 
       <div className="task-header">
         <div className="task-title-row">
-          {isDraggable && (
-            <span className="drag-handle" {...attributes} {...listeners} title="Drag to reorder">
-              ⠿
-            </span>
-          )}
           <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={14} />
           <TaskTypeIcon task={task} />
           {isEditingTitle ? (
             <input
               ref={titleInputRef}
+              aria-label="Task title"
               className="task-title-input"
               value={titleValue}
               onChange={e => setTitleValue(e.target.value)}
@@ -544,10 +566,11 @@ export const TaskCard: FC<TaskCardProps> = memo(({
               onClick={e => e.stopPropagation()}
             />
           ) : (
-            <span className="task-title" onDoubleClick={handleTitleDoubleClick}>
+            <span className="task-title" onDoubleClick={handleEditTitle}>
               {task.title}
             </span>
           )}
+          {dragHandle}
           <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
         </div>
         <div className={`task-meta ${hasRestingMeta ? '' : 'row-empty'}`}>

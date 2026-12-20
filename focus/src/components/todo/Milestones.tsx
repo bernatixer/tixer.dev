@@ -125,6 +125,13 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
             type="checkbox"
             className="subtask-checkbox"
             checked={milestone.completed}
+            aria-keyshortcuts={onReorder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
+            onKeyDown={event => {
+              if (!onReorder || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+              event.preventDefault()
+              const to = index + (event.key === 'ArrowUp' ? -1 : 1)
+              if (to >= 0 && to < milestones.length) onReorder(index, to)
+            }}
             onChange={() => onToggle(milestone.id)}
           />
           <span className={isActive ? 'milestone-text' : 'subtask-text'}>
@@ -132,12 +139,14 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
           </span>
           {onDelete && (
             <button
+              type="button"
               className="milestone-delete"
               onClick={(e) => {
                 e.stopPropagation()
                 e.preventDefault()
                 onDelete(milestone.id)
               }}
+              aria-label={`Remove milestone ${milestone.text}`}
               title="Remove milestone"
             >
               &times;
