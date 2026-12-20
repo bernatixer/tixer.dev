@@ -2258,8 +2258,64 @@ body.filtering .task-card.filtered-out {
 }
 
 /* ============================================
-   LIGHT MODE OVERRIDES
+   THEME OVERRIDES
    ============================================ */
+
+[data-theme="cyberDark"] .todo-board-v2 {
+    gap: 20px;
+}
+
+[data-theme="cyberDark"] .sidebar-zone {
+    gap: 18px;
+}
+
+[data-theme="cyberDark"] :is(.active-section, .sidebar-section) {
+    min-width: 0;
+    background: transparent;
+    border: 0;
+}
+
+[data-theme="cyberDark"] :is(.active-section-header, .sidebar-section-header) {
+    padding: 0 2px 11px;
+    border-bottom: 0;
+}
+
+[data-theme="cyberDark"] :is(.active-section-tasks, .sidebar-section-tasks) {
+    padding: 0;
+    gap: 10px;
+}
+
+[data-theme="cyberDark"] .active-section-tasks.doing-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+
+[data-theme="cyberDark"] .section-sort-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+[data-theme="cyberDark"] .section-sort-select {
+    background-color: transparent;
+    border-color: transparent;
+    text-align: right;
+}
+
+[data-theme="cyberDark"] .section-sort-select:is(:hover, :focus-visible) {
+    border-color: rgba(var(--white-rgb), 0.1);
+}
+
+/* Preserve the card colors after removing the translucent background behind them. */
+[data-theme="cyberDark"] .todo-board-v2 .task-card {
+    background-color: #141414;
+}
+
+[data-theme="cyberDark"] .todo-board-v2 .task-card:hover {
+    background-color: #191919;
+}
 
 [data-theme="softLight"] .due-date.soon {
     background: rgba(217, 119, 6, 0.12);
