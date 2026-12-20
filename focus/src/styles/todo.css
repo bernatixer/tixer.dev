@@ -175,7 +175,7 @@
 
 .active-section-tasks.doing-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 12px;
 }
 
@@ -284,11 +284,11 @@
 
 .section-sort-label {
     font-family: var(--font-mono, 'JetBrains Mono', monospace);
-    font-size: 0.55rem;
+    font-size: 0.68rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--bone);
-    opacity: 0.35;
+    opacity: 0.75;
 }
 
 .section-sort-select {
@@ -522,8 +522,8 @@ body.filtering .task-card.filtered-out {
     display: none;
 }
 
-.task-card:not(.new-task-card):hover .task-meta.row-empty,
-.task-card:not(.new-task-card):hover .task-footer.row-empty {
+.task-card:not(.new-task-card):is(:hover, :focus-within, .expanded) .task-meta.row-empty,
+.task-card:not(.new-task-card):is(:hover, :focus-within, .expanded) .task-footer.row-empty {
     display: flex;
 }
 
@@ -698,12 +698,12 @@ body.filtering .task-card.filtered-out {
     display: none;
 }
 
-.task-card:not(.new-task-card):hover .milestone-add,
+.task-card:not(.new-task-card):is(:hover, :focus-within, .expanded) .milestone-add,
 .task-card:not(.new-task-card) .milestone-add:focus-within {
     display: block;
 }
 
-.task-card:not(.new-task-card):hover .add-subtask-section,
+.task-card:not(.new-task-card):is(:hover, :focus-within, .expanded) .add-subtask-section,
 .task-card:not(.new-task-card) .add-subtask-section:focus-within {
     display: flex;
 }
@@ -746,23 +746,58 @@ body.filtering .task-card.filtered-out {
 }
 
 .drag-handle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-inline: -4px;
     cursor: grab;
+    touch-action: none;
     opacity: 0;
-    font-size: 0.7rem;
     color: var(--bone);
-    user-select: none;
-    flex-shrink: 0;
     transition: opacity 0.15s;
-    line-height: 1;
-    padding: 2px 0;
 }
 
-.task-card.variant-compact:hover .drag-handle {
-    opacity: 0.35;
+.task-card:is(:hover, :focus-within, .expanded) .drag-handle,
+.task-card.expanded .milestone-delete {
+    opacity: 0.7;
 }
 
-.drag-handle:hover {
-    opacity: 0.7 !important;
+.task-card :where(button, a, [role="button"], input[type="checkbox"]):focus-visible {
+    outline: 2px solid var(--bone);
+    outline-offset: 2px;
+}
+
+.task-card :is(.new-task-title-input, textarea, .milestone-add-input, .add-subtask-input):focus {
+    box-shadow: inset 0 -1px var(--acid);
+}
+
+.task-card .tag-editor-input:focus {
+    outline: none;
+    border-color: var(--acid);
+}
+
+@media (forced-colors: active) {
+    .task-card :is(input, textarea):focus {
+        outline: 2px solid Highlight;
+    }
+}
+
+.task-card :is(.drag-handle, .milestone-delete, .tag-editor-delete):focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .task-card :is(.drag-handle, .milestone-delete, .tag-editor-delete) {
+        opacity: 0.8;
+        min-width: 24px;
+        min-height: 24px;
+    }
+}
+
+.task-card .drag-handle:hover {
+    opacity: 1;
 }
 
 .drag-handle:active {
@@ -1103,6 +1138,8 @@ body.filtering .task-card.filtered-out {
 }
 
 .due-date-editable {
+    border: 0;
+    cursor: pointer;
     transition: filter 0.15s, opacity 0.15s;
 }
 
@@ -1124,22 +1161,22 @@ body.filtering .task-card.filtered-out {
     display: none;
 }
 
-.task-card:hover .due-date-wrapper:has(.due-date.empty) {
+.task-card:is(:hover, :focus-within, .expanded, .new-task-card) .due-date-wrapper:has(.due-date.empty) {
     display: inline-flex;
 }
 
-.task-card:hover .due-date.empty {
-    opacity: 0.4;
+.task-card:is(:hover, :focus-within, .expanded, .new-task-card) .due-date.empty {
+    opacity: 0.75;
 }
 
-.task-card:hover .due-date.empty:hover {
+.task-card:is(:hover, :focus-within, .expanded, .new-task-card) .due-date.empty:hover {
     opacity: 0.9;
 }
 
 .due-date-popover {
     position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
+    width: max-content;
+    max-width: calc(100vw - 24px);
     z-index: 100;
     background: var(--void);
     border: 1px solid rgba(var(--white-rgb), 0.15);
@@ -1149,6 +1186,7 @@ body.filtering .task-card.filtered-out {
 }
 
 .due-date-popover-quick {
+    flex-wrap: wrap;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -1294,6 +1332,9 @@ body.filtering .task-card.filtered-out {
 }
 
 .task-description {
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
     font-size: 0.82rem;
     line-height: 1.55;
     color: var(--bone);
@@ -1512,7 +1553,7 @@ body.filtering .task-card.filtered-out {
     display: none;
 }
 
-.task-card:not(.new-task-card):hover .priority-pill-wrapper,
+.task-card:not(.new-task-card):is(:hover, :focus-within, .expanded) .priority-pill-wrapper,
 .task-card:not(.new-task-card) .priority-pill-wrapper:focus-within,
 .task-card:not(.new-task-card) .priority-pill-wrapper:has(.priority-dropdown) {
     display: flex;
@@ -1644,7 +1685,7 @@ body.filtering .task-card.filtered-out {
     font-size: 0.55rem;
     letter-spacing: 0.04em;
     color: var(--bone);
-    opacity: 0.3;
+    opacity: 0.75;
     padding: 2px 6px;
     border: 1px dashed rgba(var(--white-rgb), 0.15);
     border-radius: 2px;
@@ -1654,13 +1695,13 @@ body.filtering .task-card.filtered-out {
     display: none;
 }
 
-.task-card:not(.new-task-card):hover .tag-editor-wrapper:has(.tag-editor-empty),
+.task-card:not(.new-task-card):is(:hover, :focus-within, .expanded) .tag-editor-wrapper:has(.tag-editor-empty),
 .task-card:not(.new-task-card) .tag-editor-wrapper:has(.tag-editor-dropdown) {
     display: flex;
 }
 
 .tag-editor-trigger:hover .tag-editor-empty {
-    opacity: 0.6;
+    opacity: 1;
 }
 
 .tag-editor-dropdown {
@@ -2142,12 +2183,12 @@ body.filtering .task-card.filtered-out {
 
 .add-task-inline {
     font-family: var(--font-mono, 'JetBrains Mono', monospace);
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     padding: 10px 14px;
     background: transparent;
     border: 1px dashed rgba(var(--white-rgb), 0.06);
     color: var(--bone);
-    opacity: 0.3;
+    opacity: 0.75;
     cursor: pointer;
     transition: all 0.2s ease;
     text-align: left;
@@ -2155,7 +2196,7 @@ body.filtering .task-card.filtered-out {
 }
 
 .add-task-inline:hover {
-    opacity: 0.6;
+    opacity: 1;
     border-color: rgba(var(--white-rgb), 0.15);
     background: rgba(var(--white-rgb), 0.02);
 }
@@ -2245,7 +2286,17 @@ body.filtering .task-card.filtered-out {
    NEW TASK MODAL — Card-shaped composer
    ============================================ */
 
-.new-task-overlay {
+body:has(.new-task-overlay[open]) {
+    overflow: hidden;
+}
+
+.new-task-overlay[open] {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    color: var(--bone);
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.72);
@@ -2271,10 +2322,27 @@ body.filtering .task-card.filtered-out {
     margin: auto;
 }
 
+.todo-error {
+    margin: 12px 0;
+    padding: 8px 12px;
+    color: var(--bone);
+    border-left: 3px solid var(--priority-urgent);
+    font-size: 0.9rem;
+}
+
+.todo-error button {
+    background: none;
+    border: 0;
+    color: inherit;
+    text-decoration: underline;
+    font: inherit;
+    cursor: pointer;
+}
+
 .task-card.new-task-card {
+    min-width: 0;
     cursor: default;
     user-select: auto;
-    background: #161616;
     border: 1px solid rgba(var(--white-rgb), 0.1);
     box-shadow:
         0 16px 48px rgba(0, 0, 0, 0.5),
@@ -2288,13 +2356,18 @@ body.filtering .task-card.filtered-out {
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.task-card:is(.new-task-card, .wg-modal),
+.task-card:is(.new-task-card, .wg-modal):hover {
+    background: var(--void);
+    background: color-mix(in srgb, var(--void) 95%, var(--bone));
+}
+
 .task-card.new-task-card:hover {
-    background: #161616;
     border-color: rgba(var(--white-rgb), 0.12);
 }
 
 @media (max-width: 600px) {
-    .new-task-overlay {
+    .new-task-overlay[open] {
         padding: 16px 12px;
     }
     .task-card.new-task-card {
@@ -2318,7 +2391,7 @@ body.filtering .task-card.filtered-out {
 }
 
 .new-task-card .due-date.empty {
-    opacity: 0.6;
+    opacity: 0.8;
 }
 
 .new-task-card .due-date.empty:hover {
@@ -2343,7 +2416,7 @@ body.filtering .task-card.filtered-out {
 
 .new-task-title-input::placeholder {
     color: var(--bone);
-    opacity: 0.22;
+    opacity: 0.7;
     font-weight: 400;
 }
 
@@ -2376,7 +2449,7 @@ body.filtering .task-card.filtered-out {
 
 .new-task-description-input::placeholder {
     color: var(--bone);
-    opacity: 0.32;
+    opacity: 0.7;
 }
 
 .new-task-url-input {
@@ -2785,7 +2858,24 @@ body.filtering .task-card.filtered-out {
    WEEKLY GOAL CELL
    ============================================ */
 
+.wg-item {
+    min-width: 0;
+}
+
+.wg-item .wg-cell {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.wg-cell:focus-visible {
+    outline: 2px solid var(--bone);
+    outline-offset: 3px;
+}
+
 .wg-cell {
+    width: 100%;
     appearance: none;
     position: relative;
     height: 96px;
@@ -2964,6 +3054,7 @@ body.filtering .task-card.filtered-out {
    ============================================ */
 
 .wg-modal {
+    margin: auto;
     padding: 18px 18px 16px;
     display: flex;
     flex-direction: column;

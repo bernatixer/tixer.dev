@@ -2,13 +2,39 @@
 // HOME PAGE COMPONENT
 // ============================================
 
-import { FC, useEffect, useRef } from 'react'
+import { FC, useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from '@/hooks'
 import type { ThemeId } from '@/styles/theme'
 import '@/styles/home.css'
 
+function Hint({ label, text }: { label: string; text: string }) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  return (
+    <span
+      onPointerEnter={event => { if (event.pointerType === 'mouse') setOpen(true) }}
+      onPointerLeave={event => { if (event.pointerType === 'mouse') setOpen(false) }}
+    >
+      <button
+        type="button"
+        className="tooltip"
+        aria-describedby={id}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={event => {
+          event.currentTarget.focus()
+          setOpen(true)
+        }}
+        onKeyDown={event => { if (event.key === 'Escape') setOpen(false) }}
+      >{label}</button>
+      <span role="tooltip" id={id} hidden={!open}>{text}</span>
+    </span>
+  )
+}
+
 export const HomePage: FC = () => {
   const { themeId, setTheme } = useTheme()
+  const cursorRef = useRef<HTMLSpanElement>(null)
   const prevTheme = useRef<ThemeId>(themeId)
 
   useEffect(() => {
@@ -19,6 +45,12 @@ export const HomePage: FC = () => {
 
   useEffect(() => {
     document.title = 'Bernat Torres'
+    const cursor = cursorRef.current!
+    const observer = new IntersectionObserver(([entry]) => {
+      cursor.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused'
+    })
+    observer.observe(cursor)
+    return () => observer.disconnect()
   }, [])
 
   return (
@@ -26,7 +58,7 @@ export const HomePage: FC = () => {
       <div className="hero-card">
         <h1 className="hero-title">
           Bernat Torres
-          <span className="cursor"></span>
+          <span ref={cursorRef} className="cursor" aria-hidden="true" />
         </h1>
         <p className="hero-subtitle">
           <span>Product Engineer</span>
@@ -47,9 +79,7 @@ export const HomePage: FC = () => {
               PostHog
             </a>
             , on the AI{' '}
-            <span className="tooltip" data-tip="Traces, costs, latency and evals for LLM apps">
-              Observability
-            </span>{' '}
+            <Hint label="Observability" text="Traces, costs, latency and evals for LLM apps" />{' '}
             team. Building the products that let teams see inside their LLM apps — what they
             answered, what it cost, and whether it was any good.
           </p>
@@ -87,12 +117,7 @@ export const HomePage: FC = () => {
               HackUPC
             </a>
             , the biggest student-run hackathon in Europe, and attended many more{' '}
-            <span
-              className="tooltip"
-              data-tip="Canada, Finland, Switzerland, UK, France, Denmark, Germany and Spain"
-            >
-              around the world
-            </span>
+            <Hint label="around the world" text="Canada, Finland, Switzerland, UK, France, Denmark, Germany and Spain" />
             .
           </p>
           <p>
@@ -101,7 +126,7 @@ export const HomePage: FC = () => {
             Outside of that —{' '}
             <span className="hobby hobby-ski">
               skiing
-              <span className="flakes">
+              <span className="flakes" aria-hidden="true">
                 <span>❄️</span>
                 <span>❄️</span>
                 <span>❄️</span>
@@ -111,18 +136,18 @@ export const HomePage: FC = () => {
             </span>
             ,{' '}
             <span className="hobby hobby-hike">
-              hiking <span className="mountain-scene">🌲⛰️🌲</span>mountains
+              hiking <span className="mountain-scene" aria-hidden="true">🌲⛰️🌲</span>mountains
             </span>
             ,{' '}
             <span className="hobby hobby-food">
               good food
-              <span className="sushi-pieces">
+              <span className="sushi-pieces" aria-hidden="true">
                 <span>🍣</span>
                 <span>🍙</span>
                 <span>🍱</span>
               </span>
             </span>
-            , and <span className="hobby hobby-travel">exploring new places</span>.
+            , and <span className="hobby hobby-travel">exploring new places<span className="plane" aria-hidden="true">✈️</span></span>.
           </p>
         </div>
       </section>
@@ -144,4 +169,3 @@ export const HomePage: FC = () => {
     </div>
   )
 }
-

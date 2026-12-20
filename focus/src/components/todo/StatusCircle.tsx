@@ -145,7 +145,11 @@ export const StatusCircle: FC<StatusCircleProps> = ({ columnId, onChange, size =
     }
 
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false)
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        setIsOpen(false)
+        buttonRef.current?.focus()
+      }
     }
 
     document.addEventListener('mousedown', handleClickOutside)
@@ -174,9 +178,12 @@ export const StatusCircle: FC<StatusCircleProps> = ({ columnId, onChange, size =
   return (
     <div className="status-circle-wrapper">
       <button
+        type="button"
         ref={buttonRef}
         className="status-circle-btn"
         onClick={handleToggle}
+        aria-expanded={isOpen}
+        aria-label={`Status: ${STATUS_CONFIG[columnId].label}`}
         title={`Status: ${STATUS_CONFIG[columnId].label}`}
       >
         <StatusIcon columnId={columnId} size={size} />
@@ -189,6 +196,7 @@ export const StatusCircle: FC<StatusCircleProps> = ({ columnId, onChange, size =
             const isActive = id === columnId
             return (
               <button
+                type="button"
                 key={id}
                 className={`status-dropdown-item ${isActive ? 'active' : ''}`}
                 onClick={(e) => handleSelect(id, e)}

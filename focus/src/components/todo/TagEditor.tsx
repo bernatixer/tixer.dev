@@ -29,7 +29,11 @@ export const TagEditor: FC<TagEditorProps> = ({ tags, availableTags, onChange })
       }
     }
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false)
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        setIsOpen(false)
+        buttonRef.current?.focus()
+      }
     }
     document.addEventListener('mousedown', handleClickOutside)
     document.addEventListener('keydown', handleEsc)
@@ -85,6 +89,7 @@ export const TagEditor: FC<TagEditorProps> = ({ tags, availableTags, onChange })
   return (
     <div className="tag-editor-wrapper">
       <button
+        type="button"
         ref={buttonRef}
         className="tag-editor-trigger"
         onClick={handleToggle}
@@ -118,6 +123,7 @@ export const TagEditor: FC<TagEditorProps> = ({ tags, availableTags, onChange })
             return (
               <div key={tag.id} className="tag-editor-item-row">
                 <button
+                  type="button"
                   className={`tag-editor-item ${isActive ? 'active' : ''}`}
                   onClick={(e) => handleToggleTag(tag.id, e)}
                 >
@@ -129,8 +135,10 @@ export const TagEditor: FC<TagEditorProps> = ({ tags, availableTags, onChange })
                   {isActive && <span className="tag-editor-check">&#10003;</span>}
                 </button>
                 <button
+                  type="button"
                   className="tag-editor-delete"
                   onClick={(e) => handleDeleteTag(tag.id, e)}
+                  aria-label={`Delete tag ${tag.name}`}
                   title="Delete tag"
                 >
                   &times;
@@ -149,6 +157,7 @@ export const TagEditor: FC<TagEditorProps> = ({ tags, availableTags, onChange })
                   e.preventDefault()
                   setSelectedColor(randomPastel())
                 }}
+                aria-label="Change tag color"
                 title="Click to change color"
               />
               <input
@@ -159,7 +168,7 @@ export const TagEditor: FC<TagEditorProps> = ({ tags, availableTags, onChange })
                 onClick={e => e.stopPropagation()}
                 placeholder="New tag"
               />
-              <button className="tag-editor-create-btn" onClick={handleCreateTag} disabled={!newTagName.trim() || isPending}>
+              <button type="button" className="tag-editor-create-btn" onClick={handleCreateTag} disabled={!newTagName.trim() || isPending}>
                 {isPending ? '...' : 'Create'}
               </button>
             </div>

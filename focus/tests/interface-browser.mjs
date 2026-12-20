@@ -1,0 +1,114 @@
+// Run with VITE_MOCK_GOALS=0 pnpm dev and node tests/interface-browser.mjs.
+import assert from 'node:assert/strict'
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM })
+const weekStart = '2026-12-14'
+const goal = { id: 'swim', weekStart, title: 'Swim', progress: 1, target: 3, recurring: false, order: 0 }
+
+try {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true })
+  const button = name => page.getByRole('button', { name, exact: true })
+  let taskWrites = 0
+  let goalWrites = 0
+  let failGoals = true
+  await page.route('**/__test/token*', route => route.fulfill({ json: { token: 'preview' } }))
+  await page.route(/^http:\/\/(?:localhost|127\.0\.0\.1):\d+\/api\//, route => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    const fail = () => route.fulfill({ status: 503, json: {} })
+    if (path === '/api/tasks' && request.method() === 'POST') {
+      if (++taskWrites === 1) return fail()
+      return route.fulfill({ json: { ...request.postDataJSON(), id: 'draft' } })
+    }
+    if (path === '/api/tasks' && request.method() === 'GET') {
+      return route.fulfill({ json: [{
+        id: 'walk', title: 'Go for a walk', priority: 'medium', columnId: 'todo', order: 0,
+        tags: [], milestones: [], taskType: 'task', createdAt: new Date().toISOString(),
+      }] })
+    }
+    if (path === '/api/weekly-goals/swim' && request.method() === 'PUT') goalWrites++
+    if (path === '/api/weekly-goals' && request.method() === 'GET') {
+      return failGoals ? fail() : route.fulfill({ json: { weekStart, goals: [goal] } })
+    }
+    if (request.method() !== 'GET') return fail()
+    return route.fulfill({ json: path === '/api/health' ? { commit: 'preview' } : [] })
+  })
+
+  await page.goto('http://localhost:3000/tests/todo.html')
+  await button('Retry goals').waitFor()
+  assert.equal(await button('Add weekly goal').count(), 0)
+  failGoals = false
+  await button('Retry goals').click()
+  const swim = button('Swim, 1 of 3')
+  const draft = page.getByLabel('Goal title')
+  await swim.waitFor()
+  assert.equal(await button('Edit Swim').count(), 0)
+  await swim.press('e')
+  await draft.waitFor({ timeout: 2000 })
+  await page.keyboard.press('Escape')
+  assert(await swim.evaluate(node => document.activeElement === node))
+  await swim.click({ button: 'right' })
+  await draft.waitFor()
+  await page.keyboard.press('Escape')
+
+  const touch = await page.context().newCDPSession(page)
+  const { x, y, width } = await swim.boundingBox()
+  await page.mouse.move(x + 20, y + 20)
+  await page.mouse.down()
+  await page.mouse.move(x + width + 10, y + 20)
+  await page.mouse.move(x + 20, y + 20)
+  await page.mouse.up()
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + 20, y: y + 20 }] })
+  await draft.waitFor({ timeout: 2000 })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  assert.equal(await draft.inputValue(), 'Swim')
+  await draft.tap()
+  assert.equal(await draft.evaluate(input => getComputedStyle(input).outlineStyle), 'none')
+  await page.keyboard.press('Tab')
+  assert(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== 'none'))
+  assert.equal(goalWrites, 0)
+  await draft.fill('Evening swim')
+  await button('Save').click()
+  await page.getByRole('dialog').getByRole('alert').waitFor()
+  assert.equal(await draft.inputValue(), 'Evening swim')
+  await page.keyboard.press('Escape')
+  await button('Swim, 1 of 3').waitFor()
+
+  // A failed refetch cannot be relied on to undo an optimistic increment.
+  failGoals = true
+  await swim.tap()
+  await button('Retry goals').waitFor()
+  assert(await swim.isEnabled())
+  assert.equal(goalWrites, 2)
+
+  const card = page.locator('[data-task-id="walk"]')
+  const status = card.getByRole('button', { name: /^Status/ })
+  const inset = async () => (await status.boundingBox()).x - (await card.boundingBox()).x
+  await status.waitFor()
+  const resting = await inset()
+  assert(resting <= 14, 'the drag handle must not indent the status circle')
+  await card.hover()
+  assert.equal(await inset(), resting)
+
+  await page.locator('.btn-new-task').click()
+  const title = page.getByLabel('Task title')
+  await title.fill('Schedule a swim')
+  await button('Set due date').press('Enter')
+  const calendar = page.locator('.due-date-popover')
+  const box = await calendar.boundingBox()
+  assert(box.x >= 0 && box.x + box.width <= 360)
+  await page.keyboard.press('Escape')
+  await calendar.waitFor({ state: 'hidden' })
+  assert(await button('Set due date').evaluate(button => button === document.activeElement))
+  await title.press('Enter')
+  await page.getByRole('dialog').getByRole('alert').waitFor()
+  assert.equal(taskWrites, 1)
+  assert.equal(await title.inputValue(), 'Schedule a swim')
+  await button('Create').click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.equal(taskWrites, 2)
+  console.log('Task and goal retries, rollback, mobile calendar and keyboard controls passed.')
+} finally {
+  await browser.close()
+}

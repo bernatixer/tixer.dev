@@ -18,6 +18,7 @@ const getSavedTheme = (): ThemeId => {
 
 const applyTheme = (theme: Theme) => {
   const root = document.documentElement
+  root.classList.add('theme-switching')
   const c = theme.colors
 
   const isDark = theme.name === 'cyberDark'
@@ -54,6 +55,9 @@ const applyTheme = (theme: Theme) => {
   root.style.setProperty('--font-mono', theme.typography.fontMono)
 
   root.setAttribute('data-theme', theme.name)
+  // Apply the new colors before restoring hover transitions.
+  void root.offsetWidth
+  root.classList.remove('theme-switching')
 }
 
 // ============================================

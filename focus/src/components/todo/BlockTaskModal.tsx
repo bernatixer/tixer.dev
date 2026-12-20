@@ -3,6 +3,7 @@
 // ============================================
 
 import { FC, useState, FormEvent, useEffect, useMemo } from 'react'
+import { TodoDialog } from './TodoDialog'
 import type { Task, BlockedBy } from '@/todo/types'
 import { COLUMNS_BY_ID, PRIORITIES } from '@/todo/types'
 import { useBlockTask } from '@/hooks/useTasks'
@@ -11,19 +12,6 @@ import { StyledSelect, SelectOption } from './StyledSelect'
 // ============================================
 // STYLES
 // ============================================
-
-const modalOverlayStyle: React.CSSProperties = {
-  position: 'fixed',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  background: 'rgba(0, 0, 0, 0.8)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 1000,
-}
 
 const modalStyle: React.CSSProperties = {
   background: 'var(--void)',
@@ -53,7 +41,6 @@ const inputStyle: React.CSSProperties = {
   fontFamily: 'inherit',
   fontSize: '0.9rem',
   marginBottom: '16px',
-  outline: 'none',
 }
 
 
@@ -144,7 +131,7 @@ export const BlockTaskModal: FC<BlockTaskModalProps> = ({
   const [reason, setReason] = useState('')
   const [selectedTaskId, setSelectedTaskId] = useState('')
 
-  const { mutate: blockTask, isPending } = useBlockTask()
+  const { mutate: blockTask, isPending, isError, reset } = useBlockTask()
 
   // Filter out the current task and completed tasks from the dependency options
   // Any non-completed task can be selected as a blocker
@@ -177,29 +164,17 @@ export const BlockTaskModal: FC<BlockTaskModalProps> = ({
   // Reset form when modal opens
   useEffect(() => {
     if (isOpen) {
+      reset()
       setBlockType('text')
       setReason('')
       setSelectedTaskId('')
     }
-  }, [isOpen])
-
-  // Handle ESC key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose()
-      }
-    }
-    if (isOpen) {
-      document.addEventListener('keydown', handleKeyDown)
-      return () => document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen, onClose])
+  }, [isOpen, reset])
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
 
-    if (!task) return
+    if (!task || isPending) return
 
     let blockedBy: BlockedBy
     if (blockType === 'text') {
@@ -225,8 +200,8 @@ export const BlockTaskModal: FC<BlockTaskModalProps> = ({
   if (!isOpen || !task) return null
 
   return (
-    <div style={modalOverlayStyle} onClick={onClose}>
-      <div style={modalStyle} onClick={e => e.stopPropagation()}>
+    <TodoDialog label="Block task" busy={isPending} onClose={onClose}>
+      <form style={modalStyle} onSubmit={handleSubmit}>
         <h2
           style={{
             fontFamily: 'var(--font-mono)',
@@ -249,10 +224,10 @@ export const BlockTaskModal: FC<BlockTaskModalProps> = ({
           "{task.title}"
         </p>
 
-        <form onSubmit={handleSubmit}>
+        <fieldset disabled={isPending} style={{ border: 0, minWidth: 0 }}>
           {/* Block Type Toggle */}
           <div>
-            <label style={labelStyle}>Blocked By</label>
+            <span style={labelStyle}>Blocked by</span>
             <div style={toggleGroupStyle}>
               <button
                 type="button"
@@ -274,14 +249,15 @@ export const BlockTaskModal: FC<BlockTaskModalProps> = ({
           {/* Text Reason */}
           {blockType === 'text' && (
             <div>
-              <label style={labelStyle}>What's blocking this?</label>
+              <label htmlFor="block-reason" style={labelStyle}>What's blocking this?</label>
               <input
+                id="block-reason"
+                required
                 type="text"
                 value={reason}
                 onChange={e => setReason(e.target.value)}
                 placeholder="e.g., Waiting for email reply"
                 style={inputStyle}
-                autoFocus
               />
             </div>
           )}
@@ -289,8 +265,9 @@ export const BlockTaskModal: FC<BlockTaskModalProps> = ({
           {/* Task Dependency */}
           {blockType === 'task' && (
             <div>
-              <label style={labelStyle}>Depends on which task?</label>
+              <label htmlFor="block-dependency" style={labelStyle}>Depends on which task?</label>
               <StyledSelect
+                id="block-dependency"
                 options={taskOptions}
                 value={selectedTaskId}
                 onChange={setSelectedTaskId}
@@ -301,6 +278,8 @@ export const BlockTaskModal: FC<BlockTaskModalProps> = ({
               />
             </div>
           )}
+
+          {isError && <p className="todo-error" role="alert">Couldn’t block this task. Try again.</p>}
 
           {/* Buttons */}
           <div style={buttonRowStyle}>
@@ -319,9 +298,8 @@ export const BlockTaskModal: FC<BlockTaskModalProps> = ({
               {isPending ? 'Blocking...' : 'Block Task'}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+        </fieldset>
+      </form>
+    </TodoDialog>
   )
 }
-

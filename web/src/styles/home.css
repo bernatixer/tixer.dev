@@ -235,8 +235,7 @@
 }
 
 /* Travel - plane below */
-.hobby-travel::before {
-    content: '✈️';
+.plane {
     position: absolute;
     top: calc(100% + 5px);
     left: 50%;
@@ -247,7 +246,7 @@
 .hobby-travel:hover {
     color: var(--acid);
 }
-.hobby-travel:hover::before {
+.hobby-travel:hover .plane {
     animation: fly 1.6s ease-in-out infinite;
 }
 
@@ -258,8 +257,15 @@
     100% { opacity: 0; transform: translateX(-50%) translateX(50px); }
 }
 
+@media (hover: none) {
+    .hobby > span, .hobby-hike::after {
+        display: none;
+    }
+}
+
 /* Now section */
 .now-content p {
+    position: relative;
     font-size: 0.95rem;
     line-height: 1.7;
     opacity: 0.8;

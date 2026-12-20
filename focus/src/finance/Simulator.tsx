@@ -28,12 +28,12 @@ function ProjectionChart({ points, currency }: { points: ProjectionPoint[]; curr
   }
   return <>
     <div className="finance-projection__legend"><span><i className="finance-projection__balance-key" />Your scenario</span><span><i className="finance-simulator__baseline-key" />Keep as is</span></div>
-    <div className="finance-projection__plot" onPointerLeave={() => setSelected(null)}>
+    <div className="finance-projection__plot" onPointerLeave={event => { if (event.pointerType === 'mouse') setSelected(null) }}>
       <div className="finance-projection__scale" aria-hidden="true"><span>{money(high)}</span><span>{money((high + low) / 2)}</span><span>{money(low)}</span></div>
       <svg className="finance-projection__chart" viewBox="0 0 1000 200" preserveAspectRatio="none" role="slider" tabIndex={0}
         aria-label="Projected assets" aria-valuemin={0} aria-valuemax={last} aria-valuenow={index}
         aria-valuetext={`${label(index)}. Your scenario ${money(point.total)}. Keep as is ${money(point.baseline)}. Estimated gains ${money(point.gain)}.`}
-        onFocus={() => setSelected(last)} onBlur={() => setSelected(null)}
+        onFocus={() => setSelected(current => current ?? last)} onBlur={() => setSelected(null)}
         onKeyDown={event => {
           if (event.key === 'Escape') { setSelected(null); return }
           if (!['Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return

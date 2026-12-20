@@ -96,7 +96,11 @@ export const PriorityPill: FC<PriorityPillProps> = ({ priority, onChange, showLa
       }
     }
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false)
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        setIsOpen(false)
+        buttonRef.current?.focus()
+      }
     }
     document.addEventListener('mousedown', handleClickOutside)
     document.addEventListener('keydown', handleEsc)
@@ -126,9 +130,12 @@ export const PriorityPill: FC<PriorityPillProps> = ({ priority, onChange, showLa
   return (
     <div className="priority-pill-wrapper">
       <button
+        type="button"
         ref={buttonRef}
         className={`priority-pill priority-pill-${priority}`}
         onClick={handleToggle}
+        aria-expanded={isOpen}
+        aria-label={`Priority: ${config.name}`}
         title={`Priority: ${config.name}`}
       >
         {priority === 'urgent' ? <UrgentIcon size={12} /> : <PriorityIcon priority={priority} size={12} />}
@@ -141,6 +148,7 @@ export const PriorityPill: FC<PriorityPillProps> = ({ priority, onChange, showLa
             const isActive = p.id === priority
             return (
               <button
+                type="button"
                 key={p.id}
                 className={`priority-dropdown-item ${isActive ? 'active' : ''}`}
                 onClick={(e) => handleSelect(p.id, e)}
