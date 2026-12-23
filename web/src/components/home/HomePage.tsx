@@ -5,6 +5,7 @@
 import { FC, useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from '@/hooks'
 import type { ThemeId } from '@/styles/theme'
+import { Projects } from './Projects'
 import '@/styles/home.css'
 
 function Hint({ label, text }: { label: string; text: string }) {
@@ -68,6 +69,18 @@ export const HomePage: FC = () => {
           </a>
         </p>
         <p className="hero-note">Building stuff, writing sometimes.</p>
+        <nav className="hero-socials" aria-label="Social profiles">
+          <a href="https://linkedin.com/in/bernattorres" target="_blank" rel="noopener" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M2 0h20a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2ZM5.34 3.3a2.06 2.06 0 1 0 0 4.12 2.06 2.06 0 0 0 0-4.12ZM3.56 8.98h3.56v11.46H3.56zM9.35 8.98v11.46h3.56v-5.67c0-1.5.29-2.95 2.14-2.95 1.83 0 1.85 1.71 1.85 3.04v5.58h3.55v-6.3c0-3.08-.66-5.45-4.27-5.45-1.73 0-2.89.95-3.36 1.85h-.05V8.98z" />
+            </svg>
+          </a>
+          <a href="https://github.com/bernatixer" target="_blank" rel="noopener" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .3a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58l-.02-2.23c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.31-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22l-.02 3.5c0 .32.22.69.83.58A12 12 0 0 0 12 .3Z" />
+            </svg>
+          </a>
+        </nav>
       </div>
 
       <section>
@@ -152,20 +165,7 @@ export const HomePage: FC = () => {
         </div>
       </section>
 
-      <footer>
-        <div className="links-list">
-          <a href="https://linkedin.com/in/bernattorres" target="_blank" rel="noopener">
-            LinkedIn
-          </a>
-          <a href="https://github.com/bernatixer" target="_blank" rel="noopener">
-            GitHub
-          </a>
-          <a href="https://focus.tixer.dev">Focus</a>
-        </div>
-        <p className="footer-text footer-mark" aria-hidden="true">
-          ▲
-        </p>
-      </footer>
+      <Projects />
     </div>
   )
 }

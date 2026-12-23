@@ -5,7 +5,7 @@
 /* Hero */
 .hero-card {
     border: 2px solid var(--acid);
-    padding: 40px 36px;
+    padding: 24px 36px 12px;
     background: var(--void);
     box-shadow: 8px 8px 0 var(--acid);
     margin-bottom: 80px;
@@ -42,7 +42,7 @@
     font-weight: 700;
     letter-spacing: 0.02em;
     text-transform: uppercase;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -63,7 +63,7 @@
 .hero-subtitle {
     font-family: var(--font-mono, 'JetBrains Mono', monospace);
     font-size: 0.8rem;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -78,6 +78,133 @@
     font-family: var(--font-mono, 'JetBrains Mono', monospace);
     font-size: 0.75rem;
     opacity: 0.5;
+}
+
+.hero-socials {
+    display: flex;
+    width: fit-content;
+    margin: 6px 0 0 -22px;
+}
+
+.hero-socials a {
+    display: grid;
+    place-items: center start;
+    width: 44px;
+    height: 44px;
+    padding-inline: 8px;
+    user-select: none;
+}
+
+.hero-socials a:first-child {
+    justify-items: end;
+}
+
+.hero-socials svg {
+    width: 14px;
+    height: 14px;
+}
+
+.hero-socials a:focus-visible {
+    outline: 2px solid var(--acid);
+    outline-offset: -6px;
+}
+
+@media (hover: hover) {
+    .hero-socials a:hover {
+        color: var(--bone);
+        opacity: 1;
+    }
+}
+
+/* Projects */
+.projects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font: 500 0.95rem/1.35 var(--font-mono, 'JetBrains Mono', monospace);
+}
+
+.projects .section-title {
+    grid-column: 1 / -1;
+}
+
+.projects .project {
+    --icon-size: clamp(38px, 10vw, 57px);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: clamp(7px, 2.3vw, 14px);
+    min-height: 44px;
+    user-select: none;
+    opacity: 1;
+}
+
+.project--focus::before {
+    content: '';
+    position: absolute;
+    left: -16px;
+    width: calc(var(--icon-size) + 32px);
+    aspect-ratio: 1;
+    background: radial-gradient(circle, var(--acid) 0.7px, transparent 0.9px) center / 4px 4px;
+    mask-image: radial-gradient(closest-side, black 10%, transparent);
+    opacity: 0.28;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.project__icon {
+    flex: none;
+    width: var(--icon-size);
+}
+
+.project__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--project-name, var(--bone));
+}
+
+.project__name svg {
+    color: var(--acid);
+}
+
+.project__description {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.77rem;
+    font-weight: 400;
+    color: var(--bone);
+    opacity: 0.68;
+    text-wrap: balance;
+}
+
+.project__logo, .project__preview {
+    transition: clip-path 180ms steps(19);
+}
+
+.project__logo {
+    clip-path: inset(var(--scan, 0%) 0 0);
+}
+
+.project__preview {
+    clip-path: inset(0 0 calc(100% - var(--scan, 0%)));
+}
+
+.project:focus-visible {
+    outline: 2px solid var(--acid);
+    outline-offset: 3px;
+}
+
+.project:focus-visible, .project:active {
+    --scan: 100%;
+    --project-name: var(--acid);
+}
+
+@media (hover: hover) {
+    .project:hover {
+        --scan: 100%;
+        --project-name: var(--acid);
+    }
 }
 
 /* Hobby effects */
@@ -325,8 +452,26 @@
 /* Responsive */
 @media (max-width: 480px) {
     .hero-card {
-        padding: 32px 28px;
+        padding: 20px clamp(22px, 50vw - 154px, 28px) 8px;
         box-shadow: 6px 6px 0 var(--acid);
+    }
+
+    .hero-title {
+        font-size: min(7.5vw, 1.8rem);
+        margin-bottom: 10px;
+    }
+
+    .hero-subtitle {
+        margin-bottom: 6px;
+    }
+
+    .hero-socials {
+        margin-top: 2px;
+    }
+
+    .project__description {
+        max-width: 13ch;
+        font-size: 0.73rem;
     }
 
     .blog-item {
@@ -335,10 +480,6 @@
     }
 }
 
-/* Footer mark — a lone triangle where the copyright line used to be. Sized here rather than
-   in shared.css so focus/ keeps its own footer untouched. */
-.footer-mark {
-    font-size: 0.8rem;
-    line-height: 1;
-    opacity: 0.35;
+@media (max-width: 480px) and (max-resolution: 1.5dppx) {
+    .project__icon > g { fill: currentColor; }
 }
