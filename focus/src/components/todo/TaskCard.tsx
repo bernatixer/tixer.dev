@@ -432,11 +432,11 @@ export const TaskCard: FC<TaskCardProps> = memo(({
         </span>
       )}
       {dragHandle}
+      <PriorityPill priority={task.priority} onChange={handlePriorityChange} />
       {hasMilestones && <ProgressChip completed={completedMilestones} total={task.milestones.length} />}
       {daysSinceCreation > 3 && (
         <span className="age-badge" title={`${daysSinceCreation} days old`}>{formatAge(daysSinceCreation)}</span>
       )}
-      <PriorityPill priority={task.priority} onChange={handlePriorityChange} />
       <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
     </div>
   )
