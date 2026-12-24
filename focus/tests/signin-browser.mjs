@@ -30,7 +30,7 @@ try {
     assert.equal(await page.locator('.clerk-button').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(191, 255, 0)')
     assert.equal(await page.locator('.clerk-button').evaluate(element => getComputedStyle(element).color), 'rgb(10, 10, 10)')
     assert.notEqual(await page.locator('.cl-card').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)')
-    assert.equal(await page.locator('html').getAttribute('data-theme'), 'cyberDark')
+    assert.equal(await page.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(10, 10, 10)')
     await page.evaluate(() => document.fonts.ready)
     assert(await page.evaluate(() => [...document.fonts].some(font => font.family.replace(/["']/g, '') === 'JetBrains Mono' && font.status === 'loaded')), `${name} must load the brand font`)
     if (output) await page.screenshot({ path: `${output}/${name}-desktop.png`, fullPage: true })

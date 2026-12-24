@@ -190,7 +190,6 @@ export const StatusCircle: FC<StatusCircleProps> = ({ columnId, onChange, size =
       </button>
       {isOpen && (
         <div ref={dropdownRef} className="status-dropdown">
-          <div className="status-dropdown-label">Change status...</div>
           {STATUS_ORDER.map((id) => {
             const config = STATUS_CONFIG[id]
             const isActive = id === columnId

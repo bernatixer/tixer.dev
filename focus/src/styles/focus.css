@@ -1,0 +1,12 @@
+@import './shared.css';
+
+:root {
+    color-scheme: dark;
+    --bg-base: var(--void);
+    --bg-surface: rgba(var(--white-rgb), 0.03);
+    --bg-elevated: rgba(var(--white-rgb), 0.06);
+    --text-secondary: rgba(245, 245, 240, 0.55);
+    --border-default: rgba(var(--white-rgb), 0.08);
+    --font-family: 'Space Grotesk', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+}

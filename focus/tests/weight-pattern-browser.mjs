@@ -17,7 +17,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1050 }, hasTouch: true })
   const errors = [], mutations = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.addInitScript(() => localStorage.setItem('theme', 'cyberDark'))
+  await page.addInitScript(() => localStorage.setItem('theme', 'softLight'))
   await page.route(/^http:\/\/(?:localhost|127\.0\.0\.1):\d+\/(?:api|__test)\//, route => {
     const request = route.request(), path = new URL(request.url()).pathname
     const json = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) })
@@ -69,9 +69,8 @@ try {
     await drawer.getByRole('button', { name: 'Close day', exact: true }).click()
     if (output) await panel.screenshot({ path: `${output}/timeline-${width}.png` })
   }
-  await page.getByRole('button', { name: 'Switch to light theme', exact: true }).click()
-  await page.waitForFunction(() => document.documentElement.dataset.theme === 'softLight')
-  if (output) await panel.screenshot({ path: `${output}/timeline-light.png` })
+  assert.equal(await page.locator('.theme-toggle').count(), 0)
+  assert.equal(await page.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(10, 10, 10)')
   entries = entries.filter(entry => entry.date !== day(-14))
   await page.reload()
   await panel.waitFor()

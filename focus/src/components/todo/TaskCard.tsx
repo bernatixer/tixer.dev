@@ -120,34 +120,11 @@ const BlockedStrip: FC<BlockedStripProps> = ({ task, allTasks, onUnblock }) => {
         <button
           className="unblock-btn"
           onClick={(e) => { e.stopPropagation(); onUnblock(); }}
-          title="Unblock and move to Todo"
+          title="Unblock and move to To Do"
         >
           Unblock
         </button>
       )}
-    </div>
-  )
-}
-
-// ============================================
-// SUBTASK PROGRESS BAR (for active cards)
-// ============================================
-
-const SubtaskProgressBar: FC<{ completed: number; total: number }> = ({ completed, total }) => {
-  const pct = total > 0 ? (completed / total) * 100 : 0
-  const isComplete = completed === total && total > 0
-
-  return (
-    <div className="subtask-progress-bar-wrapper">
-      <div className="subtask-progress-bar">
-        <div
-          className={`subtask-progress-fill ${isComplete ? 'complete' : ''}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <span className={`subtask-progress-text ${isComplete ? 'complete' : ''}`}>
-        {completed}/{total}
-      </span>
     </div>
   )
 }
@@ -164,6 +141,7 @@ interface TaskCardProps {
   onBlockTask?: (task: Task) => void
   variant?: 'active' | 'compact'
   isDraggable?: boolean
+  initiallyExpanded?: boolean
 }
 
 export const TaskCard: FC<TaskCardProps> = memo(({
@@ -174,8 +152,9 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   onBlockTask,
   variant = 'compact',
   isDraggable = true,
+  initiallyExpanded = false,
 }) => {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(initiallyExpanded)
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleValue, setTitleValue] = useState(task.title)
   const [isEditingDescription, setIsEditingDescription] = useState(false)
@@ -194,32 +173,29 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   const { mutate: deleteTask } = useDeleteTask()
   const { ageState, daysSinceCreation } = useTaskAge(task)
 
-  // dnd-kit sortable — we handle visual reorder via pendingMove,
-  // so we only need the drag handle + isDragging state, no transforms.
   const {
     attributes,
     listeners,
     setNodeRef,
     setActivatorNodeRef,
     isDragging,
+    isOver,
+    active,
+    transform,
+    transition,
   } = useSortable({
     id: task.id,
-    disabled: !isDraggable,
-    transition: null,
+    data: { columnId: task.columnId, expanded },
+    disabled: { draggable: !isDraggable, droppable: !isDraggable },
+    transition: { duration: 165, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
   })
 
   const hasMilestones = task.milestones.length > 0
   const completedMilestones = task.milestones.filter(st => st.completed).length
   const isFilteredOut = activeFilter !== null && !task.tags.includes(activeFilter)
   const isActive = variant === 'active'
-
-  // The meta row / footer hold only hover-revealed controls unless the task
-  // actually has something to show. Collapse them when it doesn't, so a bare
-  // card is just its title instead of a title plus a blank strip.
-  const hasRestingMeta =
-    hasMilestones || daysSinceCreation > 3 || !!task.dueDate || task.tags.length > 0
-  const hasRestingFooter =
-    daysSinceCreation > 3 || !!task.recurrence || !!task.dueDate || task.tags.length > 0
+  const showDetails = isActive || expanded
+  const showMeta = expanded || task.tags.length > 0 || !!task.dueDate || (isActive && !!task.recurrence)
 
   // Sync values when task changes
   useEffect(() => {
@@ -344,20 +320,11 @@ export const TaskCard: FC<TaskCardProps> = memo(({
     }
   }
 
-  const handleAddMilestone = (e: MouseEvent | KeyboardEvent) => {
-    e.stopPropagation()
+  const handleAddMilestone = () => {
     if (newMilestoneText.trim()) {
       addMilestone({ task, text: newMilestoneText.trim() })
       setNewMilestoneText('')
       milestoneInputRef.current?.focus()
-    }
-  }
-
-  const handleMilestoneKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      handleAddMilestone(e)
-    } else if (e.key === 'Escape') {
-      setNewMilestoneText('')
     }
   }
 
@@ -392,24 +359,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
         )}
       </div>
 
-      {!isActive && (
-        <MilestonesSection
-          milestones={task.milestones}
-          onToggle={handleMilestoneToggle}
-          onDelete={handleMilestoneDelete}
-          onReorder={handleMilestoneReorder}
-          newMilestoneText={newMilestoneText}
-          onNewMilestoneTextChange={setNewMilestoneText}
-          onAddMilestone={handleAddMilestone}
-          onNewMilestoneKeyDown={handleMilestoneKeyDown}
-          inputRef={milestoneInputRef}
-        />
-      )}
-
       <div className="task-expanded-actions">
-        <button type="button" className="task-action-btn visible" onClick={handleEditTitle}>
-          Edit title
-        </button>
         {onBlockTask && task.columnId !== 'blocked' && task.columnId !== 'done' && (
           <button className="task-action-btn visible" onClick={handleBlockClick} title="Block this task">
             Block
@@ -427,8 +377,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       ref={setActivatorNodeRef}
       className="drag-handle"
       {...attributes}
-      {...listeners}
-      onPointerDown={isActive ? undefined : event => listeners?.onPointerDown(event)}
+      onKeyDown={event => listeners?.onKeyDown(event)}
       aria-label={`Reorder ${task.title}`}
       title="Drag to reorder or press Space and use the arrow keys"
       onClick={e => e.stopPropagation()}
@@ -441,96 +390,52 @@ export const TaskCard: FC<TaskCardProps> = memo(({
     </span>
   )
 
+  const titleRow = (
+    <div className="task-title-row">
+      <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={showDetails ? 18 : 14} />
+      <TaskTypeIcon task={task} />
+      {isEditingTitle ? (
+        <input
+          ref={titleInputRef}
+          aria-label="Task title"
+          className="task-title-input"
+          value={titleValue}
+          onChange={e => setTitleValue(e.target.value)}
+          onBlur={handleTitleBlur}
+          onKeyDown={handleTitleKeyDown}
+          onPointerDown={e => e.stopPropagation()}
+          onClick={e => e.stopPropagation()}
+        />
+      ) : expanded ? (
+        <button type="button" className="task-title" aria-label={`Rename ${task.title}`} onClick={handleEditTitle}>
+          {task.title}
+        </button>
+      ) : (
+        <span className="task-title">{task.title}</span>
+      )}
+      {dragHandle}
+      <PriorityPill priority={task.priority} onChange={handlePriorityChange} />
+      {hasMilestones && <ProgressChip completed={completedMilestones} total={task.milestones.length} />}
+      {daysSinceCreation > 3 && (
+        <span className="age-badge" title={`${daysSinceCreation} days old`}>{formatAge(daysSinceCreation)}</span>
+      )}
+      <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
+    </div>
+  )
+
   // Build class names
   const classNames = [
     'task-card',
     `priority-${task.priority}`,
-    `variant-${variant}`,
+    showDetails ? 'variant-active' : 'variant-compact',
     expanded ? 'expanded' : '',
     isDragging ? 'dragging' : '',
+    isOver && active?.data.current?.columnId !== task.columnId ? 'drop-before' : '',
     isFilteredOut ? 'filtered-out' : '',
   ]
     .filter(Boolean)
     .join(' ')
 
-  // ============================================
-  // ACTIVE CARD (Doing / Blocked zone)
-  // ============================================
-  if (isActive) {
-    return (
-      <div
-        ref={setNodeRef}
-        className={classNames}
-        data-task-id={task.id}
-        data-age={ageState}
-        data-tags={task.tags.join(',')}
-        onClick={handleCardClick}
-        onPointerDown={event => listeners?.onPointerDown(event)}
-      >
-        <div className="task-header">
-          <div className="task-title-row">
-            <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={18} />
-            <TaskTypeIcon task={task} />
-            {isEditingTitle ? (
-              <input
-                ref={titleInputRef}
-                aria-label="Task title"
-                className="task-title-input"
-                value={titleValue}
-                onChange={e => setTitleValue(e.target.value)}
-                onBlur={handleTitleBlur}
-                onKeyDown={handleTitleKeyDown}
-                onClick={e => e.stopPropagation()}
-              />
-            ) : (
-              <span className="task-title" onDoubleClick={handleEditTitle}>
-                {task.title}
-              </span>
-            )}
-            {dragHandle}
-            <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
-          </div>
-        </div>
-
-        <MilestonesSection
-          milestones={task.milestones}
-          onToggle={handleMilestoneToggle}
-          onDelete={handleMilestoneDelete}
-          onReorder={handleMilestoneReorder}
-          newMilestoneText={newMilestoneText}
-          onNewMilestoneTextChange={setNewMilestoneText}
-          onAddMilestone={handleAddMilestone}
-          onNewMilestoneKeyDown={handleMilestoneKeyDown}
-          inputRef={milestoneInputRef}
-          variant="active"
-        />
-
-        {/* Progress bar */}
-        {hasMilestones && (
-          <SubtaskProgressBar completed={completedMilestones} total={task.milestones.length} />
-        )}
-
-        {/* Meta row: priority, tags, actions */}
-        <div className={`task-footer ${hasRestingFooter ? '' : 'row-empty'}`}>
-          <div className="task-footer-left">
-            <PriorityPill priority={task.priority} onChange={handlePriorityChange} />
-            <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
-            {daysSinceCreation > 3 && (
-              <span className="age-badge" title={`${daysSinceCreation} days old`}>{formatAge(daysSinceCreation)}</span>
-            )}
-            {task.recurrence && <RecurringBadge recurrence={task.recurrence} />}
-            <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
-          </div>
-        </div>
-
-        {expanded && renderExpandedContent()}
-      </div>
-    )
-  }
-
-  // ============================================
-  // COMPACT CARD (Todo / Inbox sidebar)
-  // ============================================
   const showBlockedStrip = task.columnId === 'blocked' && task.blockedBy
 
   return (
@@ -540,7 +445,17 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       data-task-id={task.id}
       data-age={ageState}
       data-tags={task.tags.join(',')}
+      style={{
+        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+        transition,
+      }}
       onClick={handleCardClick}
+      onPointerDown={event => {
+        const target = event.target as Element
+        if (event.pointerType === 'touch' && !target.closest('.drag-handle')) return
+        if (target.closest('button, input, textarea, select, a, .active-milestones')) return
+        listeners?.onPointerDown(event)
+      }}
     >
       {showBlockedStrip && (
         <BlockedStrip
@@ -550,43 +465,31 @@ export const TaskCard: FC<TaskCardProps> = memo(({
         />
       )}
 
-      <div className="task-header">
-        <div className="task-title-row">
-          <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={14} />
-          <TaskTypeIcon task={task} />
-          {isEditingTitle ? (
-            <input
-              ref={titleInputRef}
-              aria-label="Task title"
-              className="task-title-input"
-              value={titleValue}
-              onChange={e => setTitleValue(e.target.value)}
-              onBlur={handleTitleBlur}
-              onKeyDown={handleTitleKeyDown}
-              onClick={e => e.stopPropagation()}
-            />
-          ) : (
-            <span className="task-title" onDoubleClick={handleEditTitle}>
-              {task.title}
-            </span>
-          )}
-          {dragHandle}
-          <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
-        </div>
-        <div className={`task-meta ${hasRestingMeta ? '' : 'row-empty'}`}>
-          <PriorityPill priority={task.priority} onChange={handlePriorityChange} />
-          {hasMilestones && (
-            <ProgressChip completed={completedMilestones} total={task.milestones.length} />
-          )}
-          {daysSinceCreation > 3 && (
-            <span className="age-badge" title={`${daysSinceCreation} days old`}>{formatAge(daysSinceCreation)}</span>
-          )}
-          <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
-          <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
-        </div>
-      </div>
+      <div className="task-header">{titleRow}</div>
 
-      {/* Expanded content for compact cards too */}
+      {showDetails && (
+        <MilestonesSection
+          milestones={task.milestones}
+          onToggle={handleMilestoneToggle}
+          onDelete={handleMilestoneDelete}
+          onReorder={handleMilestoneReorder}
+          newMilestoneText={newMilestoneText}
+          onNewMilestoneTextChange={setNewMilestoneText}
+          onAddMilestone={handleAddMilestone}
+          inputRef={milestoneInputRef}
+        />
+      )}
+
+      {showMeta && (
+        <div className="task-footer">
+          <div className="task-footer-left">
+            <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
+            {showDetails && task.recurrence && <RecurringBadge recurrence={task.recurrence} />}
+            <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
+          </div>
+        </div>
+      )}
+
       {expanded && renderExpandedContent()}
     </div>
   )

@@ -122,6 +122,10 @@ const Cell: FC<CellProps> = ({ goal, onEdit }) => {
         onPointerLeave={cancelPress}
         onPointerCancel={cancelPress}
         onPointerUp={stopHold}
+        onTouchEnd={event => {
+          // A long press can send the release click to the newly opened dialog.
+          if (skipClick.current && event.cancelable) event.preventDefault()
+        }}
         onClick={event => {
           if (event.detail && skipClick.current) return
           update.mutate({ ...goal, progress: complete ? 0 : Math.min(goal.target, goal.progress + 1) })

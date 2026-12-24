@@ -43,7 +43,6 @@
 .weight-food__failure > small { display: block; margin-top: 6px; color: var(--priority-urgent); }
 .weight-food__photo > img { width: 42px; height: 42px; object-fit: cover; }
 .weight-food__meals li.is-failed { grid-template-columns: auto minmax(0, 1fr) auto; }
-[data-theme="cyberDark"] .weight-app input[type="date"] { color-scheme: dark; }
 .weight-chart__forecast { stroke: var(--acid); stroke-width: 1.5; stroke-dasharray: 3 6; opacity: .6; }
 .weight-key--forecast { background: var(--acid); opacity: .5; }
 @media(max-width: 450px) { .weight-day .weight-food__meals li { grid-template-columns: 1fr auto auto; } .weight-day .weight-food__meals time { grid-column: 1 / -1; } .weight-activity__breakdown { grid-template-columns: 1fr 1fr; } .weight-food__meals li.is-failed { grid-template-columns: auto minmax(0, 1fr); } .weight-food__job-actions { grid-column: 1 / -1; } }

@@ -115,7 +115,7 @@ html:has(.finance-drawer[open]) { overflow: hidden; }
 }
 
 
-@media(max-width: 760px) { .finance-app .header-btn, .finance-app .theme-toggle { padding: 0; } }
+@media(max-width: 760px) { .finance-app .header-btn { padding: 0; } }
 
 @media(max-width: 430px) { .finance-viewbar { gap: 8px; } .finance-tabs button { padding: 12px 9px; } }
 

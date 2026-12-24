@@ -3,10 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { ClerkProvider } from '@clerk/clerk-react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ThemeProvider } from '@/hooks'
 import { TodoApp } from '@/components/todo'
 import { initAnalytics, AnalyticsBridge } from '@/analytics'
-import '@/styles/shared.css'
+import '@/styles/focus.css'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
@@ -38,16 +37,14 @@ if (container) {
     <StrictMode>
       <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <BrowserRouter>
-              <AnalyticsBridge />
-              <Routes>
-                <Route path="/" element={<TodoApp />} />
-                <Route path="/sso-callback" element={<Navigate to="/" replace />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </BrowserRouter>
-          </ThemeProvider>
+          <BrowserRouter>
+            <AnalyticsBridge />
+            <Routes>
+              <Route path="/" element={<TodoApp />} />
+              <Route path="/sso-callback" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
         </QueryClientProvider>
       </ClerkProvider>
     </StrictMode>

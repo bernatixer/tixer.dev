@@ -2,7 +2,7 @@
 // NEW TASK MODAL — Card-shaped composer
 // ============================================
 
-import { FC, useState, FormEvent, useEffect, KeyboardEvent as ReactKeyboardEvent, useRef, MouseEvent } from 'react'
+import { FC, useState, FormEvent, useEffect, useRef, MouseEvent } from 'react'
 import { TodoDialog } from './TodoDialog'
 import type { ColumnId, Milestone, Priority, TagConfig, TagId, TaskType } from '@/todo/types'
 import { TASK_TYPES, TASK_TYPES_BY_ID } from '@/todo/types'
@@ -164,16 +164,6 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
     milestoneInputRef.current?.focus()
   }
 
-  const handleMilestoneKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      handleAddMilestone()
-    } else if (e.key === 'Escape' && newMilestoneText) {
-      e.preventDefault()
-      setNewMilestoneText('')
-    }
-  }
-
   const handleSubmit = (e?: FormEvent) => {
     e?.preventDefault()
     if (!title.trim() || isPending) return
@@ -256,9 +246,7 @@ export const NewTaskModal: FC<NewTaskModalProps> = ({
                 newMilestoneText={newMilestoneText}
                 onNewMilestoneTextChange={setNewMilestoneText}
                 onAddMilestone={handleAddMilestone}
-                onNewMilestoneKeyDown={handleMilestoneKeyDown}
                 inputRef={milestoneInputRef}
-                variant="active"
               />
             </div>
           )}

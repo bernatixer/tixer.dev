@@ -9,7 +9,6 @@ await mkdir(output, { recursive: true, mode: 0o700 })
 const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}) })
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-  await page.addInitScript(() => localStorage.setItem('theme', 'cyberDark'))
   const errors = []
   const mutations = []
   page.on('pageerror', error => errors.push(error.message))
