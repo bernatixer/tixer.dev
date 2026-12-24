@@ -377,9 +377,6 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       )}
 
       <div className="task-expanded-actions">
-        <button type="button" className="task-action-btn visible" onClick={handleEditTitle}>
-          Edit title
-        </button>
         {onBlockTask && task.columnId !== 'blocked' && task.columnId !== 'done' && (
           <button className="task-action-btn visible" onClick={handleBlockClick} title="Block this task">
             Block
@@ -424,12 +421,15 @@ export const TaskCard: FC<TaskCardProps> = memo(({
           onChange={e => setTitleValue(e.target.value)}
           onBlur={handleTitleBlur}
           onKeyDown={handleTitleKeyDown}
+          onPointerDown={e => e.stopPropagation()}
           onClick={e => e.stopPropagation()}
         />
-      ) : (
-        <span className="task-title" onDoubleClick={handleEditTitle}>
+      ) : expanded ? (
+        <button type="button" className="task-title" aria-label={`Rename ${task.title}`} onClick={handleEditTitle}>
           {task.title}
-        </span>
+        </button>
+      ) : (
+        <span className="task-title">{task.title}</span>
       )}
       {dragHandle}
       <PriorityPill priority={task.priority} onChange={handlePriorityChange} />

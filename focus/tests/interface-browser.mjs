@@ -5,6 +5,10 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM })
 const weekStart = '2026-12-14'
 const goal = { id: 'swim', weekStart, title: 'Swim', progress: 1, target: 3, recurring: false, order: 0 }
+const milestones = [
+  { id: 'part1', text: 'Part 1', completed: true },
+  { id: 'part2', text: 'Part 2', completed: false },
+]
 
 try {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, colorScheme: 'light' })
@@ -27,12 +31,11 @@ try {
         id: 'walk', title: 'Go for a walk', priority: 'medium', columnId: 'todo', order: 0,
         tags: [], milestones: [], taskType: 'task', createdAt: new Date().toISOString(),
       }, {
+        id: 'book', title: 'Read a book', priority: 'medium', columnId: 'todo', order: 1,
+        tags: [], milestones, taskType: 'task', createdAt: new Date().toISOString(),
+      }, {
         id: 'course', title: 'Course', priority: 'high', columnId: 'doing', order: 0,
-        tags: [], taskType: 'task', createdAt: new Date().toISOString(),
-        milestones: [
-          { id: 'part1', text: 'Part 1', completed: true },
-          { id: 'part2', text: 'Part 2', completed: false },
-        ],
+        tags: [], milestones, taskType: 'task', createdAt: new Date().toISOString(),
       }] })
     }
     if (path === '/api/weekly-goals/swim' && request.method() === 'PUT') goalWrites++
@@ -108,6 +111,24 @@ try {
   await course.getByRole('button', { name: 'Blocked' }).waitFor()
   await page.keyboard.press('Escape')
   await card.getByRole('button', { name: 'Show details' }).tap()
+  const book = page.locator('[data-task-id="book"]')
+  await book.getByRole('button', { name: 'Show details' }).tap()
+  const addPosition = task => task.locator('.add-subtask-section').evaluate(row => {
+    const list = row.parentElement.getBoundingClientRect()
+    const box = row.getBoundingClientRect()
+    return { x: box.x - list.x + parseFloat(getComputedStyle(row, '::before').left), y: box.y - list.y + box.height / 2 }
+  })
+  const checkbox = await book.locator('.subtask-checkbox').first().evaluate(input => {
+    const list = input.closest('.subtasks-container').getBoundingClientRect()
+    const box = input.getBoundingClientRect()
+    return { x: box.x - list.x, y: box.y - list.y + box.height / 2 }
+  })
+  assert.deepEqual(await addPosition(card), checkbox)
+  assert.equal((await addPosition(book)).x, checkbox.x)
+  assert.equal(await button('Edit title').count(), 0)
+  await book.getByRole('button', { name: 'Rename Read a book' }).tap()
+  await book.getByLabel('Task title').press('Escape')
+  await book.getByRole('button', { name: 'Hide details' }).tap()
   await card.getByRole('button', { name: 'Priority: Medium' }).tap()
   await card.getByRole('button', { name: 'Urgent' }).waitFor()
   await page.keyboard.press('Escape')

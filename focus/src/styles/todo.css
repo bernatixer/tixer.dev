@@ -432,13 +432,21 @@ body.filtering .task-card.filtered-out {
 }
 
 .task-title {
+    font-family: inherit;
     font-size: 0.85rem;
     line-height: 1.5;
+    text-align: left;
+    border: none;
+    background: transparent;
     color: var(--bone);
-    cursor: text;
+    cursor: pointer;
     overflow-wrap: anywhere;
     flex: 1;
     min-width: 0;
+}
+
+button.task-title {
+    cursor: text;
 }
 
 .task-title:hover {
@@ -535,7 +543,7 @@ body.filtering .task-card.filtered-out {
 
 .active-milestones {
     --ms-gap: 8px;
-    --ms-inset: 6px;
+    --ms-box-left: 22px;
     margin-top: 10px;
     display: flex;
     flex-direction: column;
@@ -546,7 +554,7 @@ body.filtering .task-card.filtered-out {
     display: flex;
     align-items: center;
     gap: var(--ms-gap);
-    padding: 4px var(--ms-inset);
+    padding: 4px 6px 4px var(--ms-box-left);
     cursor: pointer;
     border-radius: 3px;
     transition: background 0.1s;
@@ -609,14 +617,10 @@ body.filtering .task-card.filtered-out {
 .active-milestones,
 .subtasks-container {
     --ms-box-size: 14px;
-    --ms-grip-width: 8px;
-    --ms-box-left: var(--ms-inset);
 }
 
-:is(.active-milestones, .subtasks-container):has(.milestone-grip) {
-    --ms-box-left: calc(var(--ms-inset) + var(--ms-grip-width) + var(--ms-gap));
-}
-
+.milestone-item,
+.subtask-item,
 .milestone-add,
 .add-subtask-section {
     position: relative;
@@ -660,9 +664,11 @@ body.filtering .task-card.filtered-out {
 
 /* Milestone drag-to-reorder */
 .milestone-grip {
+    position: absolute;
+    left: calc(var(--ms-box-left) - 12px);
     font-size: 0.6rem;
     line-height: 1;
-    width: var(--ms-grip-width);
+    width: 8px;
     text-align: center;
     color: var(--bone);
     opacity: 0;
@@ -1267,6 +1273,10 @@ body.filtering .task-card.filtered-out {
     margin-bottom: 12px;
 }
 
+.variant-compact .task-description-section {
+    margin-bottom: 6px;
+}
+
 .task-description {
     width: 100%;
     text-align: left;
@@ -1317,25 +1327,28 @@ body.filtering .task-card.filtered-out {
 /* Subtasks */
 .subtasks-container {
     --ms-gap: 10px;
-    --ms-inset: 0px;
-    overflow: visible;
+    --ms-box-left: 0px;
 }
 
-.subtask-item {
+.subtask-item,
+.add-subtask-section {
     display: flex;
     align-items: center;
     gap: var(--ms-gap);
-    padding: 6px 0;
+    min-height: 28px;
+}
+
+@media (hover: none) {
+    .subtask-item,
+    .add-subtask-section {
+        min-height: 36px;
+    }
+}
+
+.subtask-item {
+    padding: 4px 0;
     cursor: pointer;
     transition: opacity 0.2s ease;
-}
-
-.subtask-item:first-child {
-    padding-top: 0;
-}
-
-.subtask-item:last-child {
-    padding-bottom: 0;
 }
 
 .subtask-item:hover {
@@ -1389,18 +1402,11 @@ body.filtering .task-card.filtered-out {
     opacity: 0.4;
 }
 
-/* Add subtask */
-.add-subtask-section {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 4px;
-    padding: 2px 0;
-}
-
 .add-subtask-input {
     flex: 1;
     min-width: 0;
+    align-self: stretch;
+    padding-block: 0;
 }
 
 .add-subtask-btn {
@@ -2393,6 +2399,7 @@ body:has(.new-task-overlay[open]) {
 }
 
 .new-task-milestones .active-milestones {
+    --ms-box-left: 6px;
     margin-top: 0;
 }
 
