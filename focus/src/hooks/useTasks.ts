@@ -4,6 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { tasksApi, MoveTaskRequest } from '@/api/tasks'
+import { applyTaskMove, tasksForMove } from '@/todo/taskOrder'
 import type { Task, TaskCreate, ColumnId, BlockedBy } from '@/todo/types'
 
 // ============================================
@@ -107,118 +108,22 @@ export function useDeleteTask() {
   })
 }
 
-const getCompletedAtForColumn = (columnId: ColumnId, previousCompletedAt: Date | null) => {
-  if (columnId === 'done') {
-    return previousCompletedAt ?? new Date()
-  }
-
-  return null
-}
-
 export function useMoveTask() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (params: MoveTaskRequest) => {
-      // Get current tasks from cache
-      const tasks = queryClient.getQueryData<Task[]>(taskKeys.list())
-      const task = tasks?.find(t => t.id === params.taskId)
-
-      if (!task || !tasks) {
-        throw new Error('Task not found')
-      }
-
-      // Calculate the new order value
-      const targetColumnTasks = tasks.filter(
-        t => t.columnId === params.targetColumnId && t.id !== params.taskId
-      )
-      
-      let newOrder = params.targetIndex
-      if (targetColumnTasks.length > 0) {
-        if (params.targetIndex === 0) {
-          // Insert at the beginning
-          newOrder = targetColumnTasks[0].order - 1
-        } else if (params.targetIndex >= targetColumnTasks.length) {
-          // Insert at the end
-          newOrder = Math.max(...targetColumnTasks.map(t => t.order)) + 1
-        } else {
-          // Insert in the middle
-          const prevOrder = targetColumnTasks[params.targetIndex - 1].order
-          const nextOrder = targetColumnTasks[params.targetIndex].order
-          newOrder = Math.floor((prevOrder + nextOrder) / 2)
-          if (newOrder === prevOrder || newOrder === nextOrder) {
-            newOrder = prevOrder + 1
-          }
-        }
-      }
-
-      // Update the task with new column and order
-      const updatedTask: Task = {
-        ...task,
-        columnId: params.targetColumnId,
-        order: newOrder,
-        completedAt: getCompletedAtForColumn(params.targetColumnId, task.completedAt),
-      }
-
-      // Call the backend to persist the change
-      return tasksApi.update(task.id, updatedTask)
+  const mutation = useMutation({
+    mutationKey: ['tasks', 'move'],
+    scope: { id: 'task-moves' },
+    mutationFn: async ([moved, ...repairs]: Task[]) => {
+      if (!moved) throw new Error('Task not found')
+      for (const task of repairs) await tasksApi.update(task.id, task)
+      return tasksApi.update(moved.id, moved)
     },
-    onMutate: async (params) => {
-      // Cancel any outgoing refetches
+    onMutate: async (updates) => {
       await queryClient.cancelQueries({ queryKey: taskKeys.lists() })
-
-      // Snapshot previous value
       const previousTasks = queryClient.getQueryData<Task[]>(taskKeys.list())
-
-      // Optimistically update with reordering support
       if (previousTasks) {
-        const task = previousTasks.find(t => t.id === params.taskId)
-        if (!task) return { previousTasks }
-
-        // Get tasks in the target column (excluding the moving task)
-        const targetColumnTasks = previousTasks.filter(
-          t => t.columnId === params.targetColumnId && t.id !== params.taskId
-        )
-        // Get tasks in other columns (excluding the moving task)
-        const otherTasks = previousTasks.filter(
-          t => t.columnId !== params.targetColumnId && t.id !== params.taskId
-        )
-
-        // Calculate the new order value based on target index
-        let newOrder = params.targetIndex
-        if (targetColumnTasks.length > 0) {
-          if (params.targetIndex === 0) {
-            // Insert at the beginning
-            newOrder = targetColumnTasks[0].order - 1
-          } else if (params.targetIndex >= targetColumnTasks.length) {
-            // Insert at the end
-            newOrder = Math.max(...targetColumnTasks.map(t => t.order)) + 1
-          } else {
-            // Insert in the middle - use average of surrounding orders
-            const prevOrder = targetColumnTasks[params.targetIndex - 1].order
-            const nextOrder = targetColumnTasks[params.targetIndex].order
-            newOrder = Math.floor((prevOrder + nextOrder) / 2)
-            // If orders are too close, we'll need to renumber (but for now, just use the average)
-            if (newOrder === prevOrder || newOrder === nextOrder) {
-              newOrder = prevOrder + 1
-            }
-          }
-        }
-
-        // Insert the task at the target index with updated order
-        const updatedTask = {
-          ...task,
-          columnId: params.targetColumnId,
-          order: newOrder,
-          completedAt: getCompletedAtForColumn(params.targetColumnId, task.completedAt),
-        }
-        targetColumnTasks.splice(params.targetIndex, 0, updatedTask)
-
-        // Combine all tasks back together
-        const updated = [...otherTasks, ...targetColumnTasks]
-        queryClient.setQueryData(taskKeys.list(), updated)
+        queryClient.setQueryData(taskKeys.list(), applyTaskMove(previousTasks, updates))
       }
-
       return { previousTasks }
     },
     onError: (_err, _params, context) => {
@@ -249,10 +154,19 @@ export function useMoveTask() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure we're in sync with the server
-      queryClient.invalidateQueries({ queryKey: taskKeys.lists() })
+      if (queryClient.isMutating({ mutationKey: ['tasks', 'move'] }) === 1) {
+        queryClient.invalidateQueries({ queryKey: taskKeys.lists() })
+      }
     },
   })
+
+  const prepare = (params: MoveTaskRequest) =>
+    tasksForMove(queryClient.getQueryData<Task[]>(taskKeys.list()) ?? [], params)
+  return {
+    ...mutation,
+    mutate: (params: MoveTaskRequest) => mutation.mutate(prepare(params)),
+    mutateAsync: (params: MoveTaskRequest) => mutation.mutateAsync(prepare(params)),
+  }
 }
 
 export function useToggleMilestone() {

@@ -2,27 +2,31 @@
 // TODO BOARD COMPONENT - Two-zone layout
 // ============================================
 
-import { FC, useCallback, useState, useMemo, useEffect, useRef } from 'react'
+import { FC, useState, useMemo, useEffect } from 'react'
 import {
   DndContext,
   DragEndEvent,
-  DragOverEvent,
   DragOverlay,
   DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
-  closestCenter,
+  closestCorners,
   pointerWithin,
-  rectIntersection,
+  useDroppable,
   CollisionDetection,
-  getFirstCollision,
 } from '@dnd-kit/core'
-import { sortableKeyboardCoordinates, SortableContext, verticalListSortingStrategy, rectSortingStrategy } from '@dnd-kit/sortable'
-import { useDroppable } from '@dnd-kit/core'
+import {
+  sortableKeyboardCoordinates,
+  SortableContext,
+  verticalListSortingStrategy,
+  rectSortingStrategy,
+  type SortingStrategy,
+} from '@dnd-kit/sortable'
 import type { Task, ColumnId, TagConfig, TagId } from '@/todo/types'
-import { COLUMNS } from '@/todo/types'
+import { COLUMNS_BY_ID } from '@/todo/types'
+import { applyTaskMove, manualOrder } from '@/todo/taskOrder'
 import { useMoveTask } from '@/hooks/useTasks'
 import { TaskCard } from './TaskCard'
 
@@ -70,7 +74,7 @@ const sortTasks = (tasks: Task[], mode: SortMode): Task[] => {
   const sorted = [...tasks]
 
   if (mode === 'manual') {
-    return sorted.sort((a, b) => a.order - b.order || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    return sorted.sort(manualOrder)
   }
 
   if (mode === 'priority') {
@@ -123,12 +127,6 @@ const SortSelect: FC<{
   </label>
 )
 
-interface PendingMove {
-  taskId: string
-  targetColumnId: ColumnId
-  targetIndex: number
-}
-
 interface TodoBoardProps {
   tasks: Task[]
   activeFilter: TagId | null
@@ -137,14 +135,48 @@ interface TodoBoardProps {
   onBlockTask: (task: Task) => void
 }
 
-// Layered collision: try pointer-within first (precise for lists),
-// then closest-center (stable for grids), then rect-intersection (for empty zones)
-const collisionStrategy: CollisionDetection = (args) => {
-  const pointer = pointerWithin(args)
-  if (getFirstCollision(pointer)) return pointer
-  const center = closestCenter(args)
-  if (getFirstCollision(center)) return center
-  return rectIntersection(args)
+// Keep the hit areas fixed while cards slide into their preview positions.
+const collisionStrategy: CollisionDetection = args => {
+  const { active, droppableRects, droppableContainers, pointerCoordinates: pointer } = args
+  if (!pointer) {
+    const occupied = new Set(droppableContainers.filter(c => c.data.current?.sortable).map(c => c.data.current?.columnId))
+    return closestCorners({ ...args, droppableContainers: droppableContainers.filter(c => !occupied.has(c.id)) })
+  }
+
+  const hits = pointerWithin(args)
+  const zone = hits.find(hit => hit.data?.droppableContainer.data.current?.type === 'column')
+  if (!zone) return []
+
+  // Pick the nearest card even in the gap between two rows.
+  let nearest
+  let distance = Infinity
+  for (const candidate of droppableContainers) {
+    const data = candidate.data.current
+    if (!data?.sortable || data.columnId !== zone.id) continue
+    const rect = droppableRects.get(candidate.id)
+    if (!rect) continue
+    const dx = Math.max(rect.left - pointer.x, 0, pointer.x - rect.right)
+    const dy = Math.max(rect.top - pointer.y, 0, pointer.y - rect.bottom)
+    const d = dx * dx + dy * dy
+    if (d < distance) {
+      nearest = { id: candidate.id, rect, sortable: data.sortable }
+      distance = d
+    }
+  }
+
+  if (!nearest) return [zone]
+  if (active.data.current?.columnId === zone.id) return [{ id: nearest.id }]
+
+  // Between sections the target is an insertion gap, including after the last card.
+  const { rect, sortable: { items, index } } = nearest
+  const grid = droppableRects.get(zone.id)!.width > rect.width * 1.5
+  const after = grid ? pointer.x > rect.left + rect.width / 2 : pointer.y > rect.top + rect.height / 2
+  return [{ id: after ? items[index + 1] ?? zone.id : nearest.id }]
+}
+
+const gridStrategy: SortingStrategy = args => {
+  const [first, second] = args.rects
+  return second && first.left === second.left ? verticalListSortingStrategy(args) : rectSortingStrategy(args)
 }
 
 // ============================================
@@ -163,7 +195,7 @@ const DroppableZone: FC<{ id: string; children: React.ReactNode; className?: str
 }
 
 // ============================================
-// COMPACT SECTION (Up Next, Blocked, Inbox)
+// COMPACT SECTION (To Do, Blocked, Inbox)
 // ============================================
 
 interface CompactSectionProps {
@@ -202,7 +234,7 @@ const CompactSection: FC<CompactSectionProps> = ({
         <SortSelect columnId={columnId} title={title} value={sortMode} onChange={onSortChange} />
       </div>
       <DroppableZone id={columnId} className="sidebar-section-tasks">
-        <SortableContext items={taskIds} strategy={columnId === 'todo' ? rectSortingStrategy : verticalListSortingStrategy}>
+        <SortableContext items={taskIds} strategy={columnId === 'todo' ? gridStrategy : verticalListSortingStrategy}>
           {sortedTasks.map(task => (
             <TaskCard
               key={task.id}
@@ -227,142 +259,52 @@ const CompactSection: FC<CompactSectionProps> = ({
 // ============================================
 
 export const TodoBoard: FC<TodoBoardProps> = ({
-  tasks,
+  tasks: savedTasks,
   activeFilter,
   availableTags,
   onAddTask,
   onBlockTask,
 }) => {
-  const { mutate: moveTask } = useMoveTask()
-  const [activeTask, setActiveTask] = useState<Task | null>(null)
-  const [pendingMove, setPendingMove] = useState<PendingMove | null>(null)
+  const { mutate: moveTask, isPending, variables: updates, context } = useMoveTask()
+  // The overlay measures its landing position before the query cache notifies React.
+  const tasks = isPending && updates && (!context || context.previousTasks === savedTasks)
+    ? applyTaskMove(savedTasks, updates)
+    : savedTasks
+  const [drag, setDrag] = useState<{ task: Task; expanded: boolean } | null>(null)
   const [sortModes, setSortModes] = useState<SortState>(getStoredSorts)
-  const isDropping = useRef(false)
 
   useEffect(() => {
     window.localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify(sortModes))
   }, [sortModes])
 
-  // Clear pending move once the optimistic update has been applied
-  useEffect(() => {
-    if (isDropping.current && pendingMove) {
-      const task = tasks.find(t => t.id === pendingMove.taskId)
-      if (task && task.columnId === pendingMove.targetColumnId) {
-        setPendingMove(null)
-        isDropping.current = false
-      }
-    }
-  }, [tasks, pendingMove])
-
   const sensors = useSensors(
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 },
+      activationConstraint: { distance: 5 },
     })
   )
 
-  // Apply pending move for visual preview during drag
-  const displayTasks = useMemo(() => {
-    if (!pendingMove) return tasks
-
-    const task = tasks.find(t => t.id === pendingMove.taskId)
-    if (!task) return tasks
-
-    const withoutTask = tasks.filter(t => t.id !== pendingMove.taskId)
-    const targetColumnTasks = withoutTask.filter(t => t.columnId === pendingMove.targetColumnId)
-    const otherTasks = withoutTask.filter(t => t.columnId !== pendingMove.targetColumnId)
-    // Manual sorting uses order, so splicing alone would hide the drag preview.
-    const before = targetColumnTasks[pendingMove.targetIndex - 1]
-    const after = targetColumnTasks[pendingMove.targetIndex]
-    const order = before && after ? (before.order + after.order) / 2
-      : before ? before.order + 1 : after ? after.order - 1 : 0
-    const updatedTask = { ...task, columnId: pendingMove.targetColumnId, order }
-    targetColumnTasks.splice(pendingMove.targetIndex, 0, updatedTask)
-
-    return [...otherTasks, ...targetColumnTasks]
-  }, [tasks, pendingMove])
-
-  const getTasksByColumn = useCallback(
-    (columnId: ColumnId) => displayTasks.filter(task => task.columnId === columnId),
-    [displayTasks]
-  )
-
-  const handleDragStart = (event: DragStartEvent) => {
-    const task = tasks.find(t => t.id === event.active.id)
-    if (task) setActiveTask(task)
+  const handleDragStart = ({ active }: DragStartEvent) => {
+    const task = tasks.find(t => t.id === active.id)
+    if (task) setDrag({ task, expanded: active.data.current?.expanded })
   }
 
-  const handleDragOver = (event: DragOverEvent) => {
-    const { active, over } = event
-    if (!over) return
-
-    const activeId = active.id as string
-    const overId = over.id as string
-    if (activeId === overId) return
-
-    const draggedTask = tasks.find(t => t.id === activeId)
-    if (!draggedTask) return
-
-    let nextMove: PendingMove | null = null
-
-    // Hovering over a column droppable (empty area)
-    const overColumn = COLUMNS.find(c => c.id === overId)
-    if (overColumn) {
-      const count = displayTasks.filter(
-        t => t.columnId === overColumn.id && t.id !== activeId
-      ).length
-      nextMove = { taskId: activeId, targetColumnId: overColumn.id, targetIndex: count }
-    } else {
-      // Hovering over another task card
-      const overTask = displayTasks.find(t => t.id === overId)
-      if (overTask && draggedTask.id !== overTask.id) {
-        const columnTasks = displayTasks.filter(
-          t => t.columnId === overTask.columnId && (event.activatorEvent instanceof KeyboardEvent || t.id !== activeId)
-        )
-        const overIndex = columnTasks.findIndex(t => t.id === overId)
-        nextMove = {
-          taskId: activeId,
-          targetColumnId: overTask.columnId,
-          targetIndex: overIndex >= 0 ? overIndex : columnTasks.length,
-        }
-      }
-    }
-
-    // Only update state if the move actually changed
-    if (nextMove) {
-      setPendingMove(prev => {
-        if (
-          prev &&
-          prev.taskId === nextMove.taskId &&
-          prev.targetColumnId === nextMove.targetColumnId &&
-          prev.targetIndex === nextMove.targetIndex
-        ) {
-          return prev // no change — skip re-render
-        }
-        return nextMove
-      })
-    }
-  }
-
-  const handleDragEnd = (_event: DragEndEvent) => {
-    setActiveTask(null)
-
-    if (pendingMove) {
-      isDropping.current = true
-      moveTask(pendingMove)
-    }
-  }
-
-  const handleDragCancel = () => {
-    setActiveTask(null)
-    setPendingMove(null)
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setDrag(null)
+    if (!over || active.id === over.id) return
+    const targetColumnId: ColumnId = over.data.current?.columnId
+    if (!targetColumnId) return
+    const targetIndex = over.data.current?.sortable?.index
+      ?? tasks.filter(t => t.columnId === targetColumnId && t.id !== active.id).length
+    if (targetColumnId === active.data.current?.columnId && targetIndex === active.data.current.sortable.index) return
+    moveTask({ taskId: String(active.id), targetColumnId, targetIndex })
   }
 
   const handleSortChange = (columnId: ColumnId, value: SortMode) => {
     setSortModes(prev => ({ ...prev, [columnId]: value }))
   }
 
-  // Get tasks for each zone
+  const getTasksByColumn = (id: ColumnId) => tasks.filter(task => task.columnId === id)
   const doingTasks = getTasksByColumn('doing')
   const blockedTasks = getTasksByColumn('blocked')
   const todoTasks = getTasksByColumn('todo')
@@ -376,9 +318,8 @@ export const TodoBoard: FC<TodoBoardProps> = ({
       sensors={sensors}
       collisionDetection={collisionStrategy}
       onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
-      onDragCancel={handleDragCancel}
+      onDragCancel={() => setDrag(null)}
     >
       <div className="todo-board-v2">
         {/* ===== MAIN ZONE: Active work ===== */}
@@ -394,7 +335,7 @@ export const TodoBoard: FC<TodoBoardProps> = ({
                 <SortSelect columnId="doing" title="In Progress" value={sortModes.doing} onChange={handleSortChange} />
               </div>
               <DroppableZone id="doing" className="active-section-tasks doing-grid">
-                <SortableContext items={doingIds} strategy={rectSortingStrategy}>
+                <SortableContext items={doingIds} strategy={gridStrategy}>
                   {sortedDoingTasks.map(task => (
                     <TaskCard
                       key={task.id}
@@ -424,7 +365,7 @@ export const TodoBoard: FC<TodoBoardProps> = ({
           )}
           <CompactSection
             columnId="todo"
-            title="Up Next"
+            title={COLUMNS_BY_ID.todo.title}
             tasks={todoTasks}
             allTasks={tasks}
             activeFilter={activeFilter}
@@ -465,16 +406,18 @@ export const TodoBoard: FC<TodoBoardProps> = ({
         </div>
       </div>
 
-      <DragOverlay dropAnimation={null}>
-        {activeTask && (
-          <div className="drag-overlay-card">
+      <DragOverlay dropAnimation={window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? null : { duration: 160, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
+        {drag && (
+          <div className="drag-overlay-card" aria-hidden>
             <TaskCard
-              task={activeTask}
+              task={drag.task}
               activeFilter={activeFilter}
               availableTags={availableTags}
               allTasks={tasks}
-              variant="compact"
-              isDraggable={false}
+              variant={drag.task.columnId === 'doing' ? 'active' : 'compact'}
+              initiallyExpanded={drag.expanded}
+              onBlockTask={onBlockTask}
             />
           </div>
         )}

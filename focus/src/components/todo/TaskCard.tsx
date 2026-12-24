@@ -120,7 +120,7 @@ const BlockedStrip: FC<BlockedStripProps> = ({ task, allTasks, onUnblock }) => {
         <button
           className="unblock-btn"
           onClick={(e) => { e.stopPropagation(); onUnblock(); }}
-          title="Unblock and move to Todo"
+          title="Unblock and move to To Do"
         >
           Unblock
         </button>
@@ -141,6 +141,7 @@ interface TaskCardProps {
   onBlockTask?: (task: Task) => void
   variant?: 'active' | 'compact'
   isDraggable?: boolean
+  initiallyExpanded?: boolean
 }
 
 export const TaskCard: FC<TaskCardProps> = memo(({
@@ -151,8 +152,9 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   onBlockTask,
   variant = 'compact',
   isDraggable = true,
+  initiallyExpanded = false,
 }) => {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(initiallyExpanded)
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleValue, setTitleValue] = useState(task.title)
   const [isEditingDescription, setIsEditingDescription] = useState(false)
@@ -171,18 +173,21 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   const { mutate: deleteTask } = useDeleteTask()
   const { ageState, daysSinceCreation } = useTaskAge(task)
 
-  // dnd-kit sortable — we handle visual reorder via pendingMove,
-  // so we only need the drag handle + isDragging state, no transforms.
   const {
     attributes,
     listeners,
     setNodeRef,
     setActivatorNodeRef,
     isDragging,
+    isOver,
+    active,
+    transform,
+    transition,
   } = useSortable({
     id: task.id,
-    disabled: !isDraggable,
-    transition: null,
+    data: { columnId: task.columnId, expanded },
+    disabled: { draggable: !isDraggable, droppable: !isDraggable },
+    transition: { duration: 165, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
   })
 
   const hasMilestones = task.milestones.length > 0
@@ -372,8 +377,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       ref={setActivatorNodeRef}
       className="drag-handle"
       {...attributes}
-      {...listeners}
-      onPointerDown={isActive ? undefined : event => listeners?.onPointerDown(event)}
+      onKeyDown={event => listeners?.onKeyDown(event)}
       aria-label={`Reorder ${task.title}`}
       title="Drag to reorder or press Space and use the arrow keys"
       onClick={e => e.stopPropagation()}
@@ -426,6 +430,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
     showDetails ? 'variant-active' : 'variant-compact',
     expanded ? 'expanded' : '',
     isDragging ? 'dragging' : '',
+    isOver && active?.data.current?.columnId !== task.columnId ? 'drop-before' : '',
     isFilteredOut ? 'filtered-out' : '',
   ]
     .filter(Boolean)
@@ -440,8 +445,17 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       data-task-id={task.id}
       data-age={ageState}
       data-tags={task.tags.join(',')}
+      style={{
+        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+        transition,
+      }}
       onClick={handleCardClick}
-      onPointerDown={isActive ? event => listeners?.onPointerDown(event) : undefined}
+      onPointerDown={event => {
+        const target = event.target as Element
+        if (event.pointerType === 'touch' && !target.closest('.drag-handle')) return
+        if (target.closest('button, input, textarea, select, a, .active-milestones')) return
+        listeners?.onPointerDown(event)
+      }}
     >
       {showBlockedStrip && (
         <BlockedStrip

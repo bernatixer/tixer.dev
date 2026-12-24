@@ -1,4 +1,6 @@
-import { FC, KeyboardEvent, ReactNode, RefObject, useState } from 'react'
+import { FC, KeyboardEvent, ReactNode, RefObject } from 'react'
+import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Milestone } from '@/todo/types'
 
 // Markdown links: [label](url). Only http(s)/mailto get linkified.
@@ -49,6 +51,69 @@ interface MilestonesSectionProps {
   inputRef?: RefObject<HTMLInputElement>
 }
 
+interface MilestoneRowProps extends Pick<MilestonesSectionProps, 'onToggle' | 'onDelete' | 'onReorder'> {
+  milestone: Milestone
+  count: number
+}
+
+const MilestoneRow: FC<MilestoneRowProps> = ({ milestone, count, onToggle, onDelete, onReorder }) => {
+  const sortable = !!onReorder && count > 1
+  const { setNodeRef, index, listeners, transform, transition, isDragging } = useSortable({
+    id: milestone.id,
+    disabled: !sortable,
+    transition: { duration: 150, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+  })
+
+  return (
+    <label
+      ref={setNodeRef}
+      className={['milestone-item', milestone.completed && 'completed', isDragging && 'dragging'].filter(Boolean).join(' ')}
+      style={{ transform: transform ? `translate3d(0, ${transform.y}px, 0)` : undefined, transition }}
+      onPointerDown={event => {
+        const target = event.target as Element
+        if (target.closest('a, button, input')) return
+        if (event.pointerType === 'touch' && !target.closest('.milestone-grip')) return
+        listeners?.onPointerDown(event)
+      }}
+    >
+      {sortable && (
+        <span className="milestone-grip" aria-hidden="true" onClick={e => e.preventDefault()}>⠿</span>
+      )}
+      <input
+        type="checkbox"
+        className="subtask-checkbox"
+        checked={milestone.completed}
+        aria-keyshortcuts={onReorder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
+        onKeyDown={event => {
+          if (!onReorder || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+          event.preventDefault()
+          const to = index + (event.key === 'ArrowUp' ? -1 : 1)
+          if (to >= 0 && to < count) onReorder(index, to)
+        }}
+        onChange={() => onToggle(milestone.id)}
+      />
+      <span className="milestone-text">
+        {renderMilestoneText(milestone.text)}
+      </span>
+      {onDelete && (
+        <button
+          type="button"
+          className="milestone-delete"
+          onClick={(e) => {
+            e.stopPropagation()
+            e.preventDefault()
+            onDelete(milestone.id)
+          }}
+          aria-label={`Remove milestone ${milestone.text}`}
+          title="Remove milestone"
+        >
+          &times;
+        </button>
+      )}
+    </label>
+  )
+}
+
 export const MilestonesSection: FC<MilestonesSectionProps> = ({
   milestones,
   onToggle,
@@ -59,9 +124,7 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
   onAddMilestone,
   inputRef,
 }) => {
-  const [dragIndex, setDragIndex] = useState<number | null>(null)
-  // Drop target as a gap between rows: 0 = above the first, length = below the last.
-  const [overGap, setOverGap] = useState<number | null>(null)
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
@@ -74,91 +137,33 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
     }
   }
 
-  const endDrag = () => {
-    setDragIndex(null)
-    setOverGap(null)
-  }
-
-  // Gaps on either side of the dragged row would be a no-op, so they show no line.
-  const showGap = (gap: number) =>
-    dragIndex !== null && overGap === gap && gap !== dragIndex && gap !== dragIndex + 1
-
-  const dragProps = (index: number) =>
-    onReorder && milestones.length > 1
-      ? {
-          draggable: true,
-          // keep the card's dnd-kit pointer sensor out of a milestone drag
-          onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
-          onDragStart: () => setDragIndex(index),
-          onDragOver: (e: React.DragEvent) => {
-            e.preventDefault()
-            const { top, height } = e.currentTarget.getBoundingClientRect()
-            setOverGap(e.clientY > top + height / 2 ? index + 1 : index)
-          },
-          onDragEnd: endDrag,
-          onDrop: (e: React.DragEvent) => {
-            e.preventDefault()
-            if (dragIndex !== null && overGap !== null) {
-              // removing the dragged row first shifts every later gap up by one
-              const to = overGap > dragIndex ? overGap - 1 : overGap
-              if (to !== dragIndex) onReorder(dragIndex, to)
-            }
-            endDrag()
-          },
-        }
-      : {}
-
   return (
     <div className="active-milestones" onClick={e => e.stopPropagation()}>
-      {milestones.map((milestone, index) => (
-        <label
-          key={milestone.id}
-          className={[
-            'milestone-item',
-            milestone.completed ? 'completed' : '',
-            dragIndex === index ? 'dragging' : '',
-            showGap(index) ? 'drag-over' : '',
-            index === milestones.length - 1 && showGap(milestones.length) ? 'drag-over-end' : '',
-          ].filter(Boolean).join(' ')}
-          onClick={e => e.stopPropagation()}
-          {...dragProps(index)}
+      {milestones.length > 0 && (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={({ active, over }) => {
+            if (!over || active.id === over.id) return
+            const from = milestones.findIndex(m => m.id === active.id)
+            const to = milestones.findIndex(m => m.id === over.id)
+            if (from >= 0 && to >= 0) onReorder?.(from, to)
+          }}
         >
-          {onReorder && milestones.length > 1 && (
-            <span className="milestone-grip" aria-hidden="true">⠿</span>
-          )}
-          <input
-            type="checkbox"
-            className="subtask-checkbox"
-            checked={milestone.completed}
-            aria-keyshortcuts={onReorder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
-            onKeyDown={event => {
-              if (!onReorder || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
-              event.preventDefault()
-              const to = index + (event.key === 'ArrowUp' ? -1 : 1)
-              if (to >= 0 && to < milestones.length) onReorder(index, to)
-            }}
-            onChange={() => onToggle(milestone.id)}
-          />
-          <span className="milestone-text">
-            {renderMilestoneText(milestone.text)}
-          </span>
-          {onDelete && (
-            <button
-              type="button"
-              className="milestone-delete"
-              onClick={(e) => {
-                e.stopPropagation()
-                e.preventDefault()
-                onDelete(milestone.id)
-              }}
-              aria-label={`Remove milestone ${milestone.text}`}
-              title="Remove milestone"
-            >
-              &times;
-            </button>
-          )}
-        </label>
-      ))}
+          <SortableContext items={milestones} strategy={verticalListSortingStrategy}>
+            {milestones.map(milestone => (
+              <MilestoneRow
+                key={milestone.id}
+                milestone={milestone}
+                count={milestones.length}
+                onToggle={onToggle}
+                onDelete={onDelete}
+                onReorder={onReorder}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
+      )}
 
       <div className="milestone-add">
         <input

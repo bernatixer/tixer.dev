@@ -120,7 +120,7 @@
 }
 
 /* ============================================
-   MAIN ZONE (In Progress + Up Next)
+   MAIN ZONE (In Progress + To Do)
    ============================================ */
 
 .main-zone {
@@ -194,9 +194,6 @@
 .section-todo .sidebar-section-tasks {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
-}
-
-.section-todo .sidebar-section-tasks:has(.expanded) {
     align-items: start;
 }
 
@@ -382,9 +379,30 @@
 }
 
 /* Drag states */
-.task-card.dragging {
-    opacity: 0.25;
+.todo-board-v2 .task-card.dragging {
+    background: rgba(var(--acid-rgb), 0.04);
+    border: 1px dashed rgba(var(--acid-rgb), 0.4);
     pointer-events: none;
+}
+
+.task-card.dragging > *,
+.task-card.dragging::before {
+    opacity: 0;
+}
+
+.task-card.drop-before::after,
+.drag-over > .task-card:last-child::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0 auto;
+    height: 2px;
+    background: var(--acid);
+    pointer-events: none;
+}
+
+.drag-over > .task-card:last-child::after {
+    top: auto;
+    bottom: -6px;
 }
 
 .drag-over {
@@ -399,10 +417,9 @@
 }
 
 .drag-overlay-card .task-card {
-    background: var(--void);
+    background: #191919;
     border-color: var(--acid);
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(var(--acid-rgb), 0.2);
-    opacity: 0.95;
 }
 
 /* Filtered out */
@@ -600,8 +617,10 @@ button.task-title {
     line-height: 1;
 }
 
-.milestone-item:hover .milestone-delete {
-    opacity: 0.35;
+@media (hover: hover) {
+    .milestone-item:hover .milestone-delete {
+        opacity: 0.7;
+    }
 }
 
 .milestone-delete:hover {
@@ -609,7 +628,7 @@ button.task-title {
     color: var(--priority-urgent);
 }
 
-.milestone-item + .milestone-add {
+.milestone-add:not(:first-child) {
     margin-top: 2px;
 }
 
@@ -635,7 +654,7 @@ button.task-title {
     color: var(--acid);
 }
 
-/* Keep Up Next in place when the add field appears. */
+/* Keep To Do in place when the add field appears. */
 @media (hover: hover) {
     .task-card[data-task-id]:not(:hover, :focus-within, .expanded) .milestone-add:has(:placeholder-shown) {
         opacity: 0;
@@ -650,15 +669,23 @@ button.task-title {
     .task-card[data-task-id]:not(.expanded) .milestone-add {
         display: none;
     }
+
+    .task-card[data-task-id]:not(.expanded) .milestone-delete {
+        visibility: hidden;
+    }
 }
 
 /* Milestone drag-to-reorder */
 .milestone-grip {
     position: absolute;
-    left: calc(var(--ms-box-left) - 12px);
+    left: 0;
+    inset-block: 0;
+    display: grid;
+    place-items: center;
+    touch-action: none;
     font-size: 0.6rem;
     line-height: 1;
-    width: 8px;
+    width: var(--ms-box-left);
     text-align: center;
     color: var(--bone);
     opacity: 0;
@@ -672,16 +699,17 @@ button.task-title {
     opacity: 0.3;
 }
 
+@media (hover: none) {
+    .milestone-grip {
+        opacity: 0.5;
+    }
+}
+
 .milestone-item.dragging {
-    opacity: 0.4;
-}
-
-.milestone-item.drag-over {
-    box-shadow: inset 0 2px 0 var(--acid);
-}
-
-.milestone-item.drag-over-end {
-    box-shadow: inset 0 -2px 0 var(--acid);
+    z-index: 1;
+    background: #191919;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(var(--acid-rgb), 0.5);
+    pointer-events: none;
 }
 
 /* Markdown links inside milestone text */
@@ -750,8 +778,7 @@ button.task-title {
     transition: opacity 0.15s;
 }
 
-.task-card:is(:hover, :focus-within, .expanded) .drag-handle,
-.task-card.expanded .milestone-delete {
+.task-card:is(:hover, :focus-within, .expanded) .drag-handle {
     opacity: 0.7;
 }
 
@@ -1307,8 +1334,8 @@ button.task-title {
 }
 
 .subtask-checkbox:checked {
-    background: rgba(var(--acid-rgb), 0.1);
-    border-color: rgba(var(--acid-rgb), 0.35);
+    background: var(--acid);
+    border-color: var(--acid);
 }
 
 .subtask-checkbox:checked::after {
@@ -1317,8 +1344,8 @@ button.task-title {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-size: 0.68rem;
-    color: var(--acid);
+    font-size: 0.55rem;
+    color: var(--void);
     font-weight: 700;
 }
 
@@ -1687,15 +1714,6 @@ button.task-title {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     min-width: 180px;
     padding: 4px 0;
-}
-
-.status-dropdown-label {
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
-    font-size: 0.55rem;
-    letter-spacing: 0.05em;
-    padding: 6px 12px 8px;
-    color: var(--bone);
-    opacity: 0.4;
 }
 
 .status-dropdown-item {

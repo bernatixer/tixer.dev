@@ -96,6 +96,7 @@ try {
   assert.equal(goalWrites, 2)
 
   const card = page.locator('[data-task-id="walk"]')
+  assert.equal(await page.locator('.section-todo .sidebar-section-title').innerText(), 'TO DO')
   const status = card.getByRole('button', { name: /^Status/ })
   const inset = async () => (await status.boundingBox()).x - (await card.boundingBox()).x
   await status.waitFor()
@@ -106,15 +107,23 @@ try {
 
   const course = page.locator('[data-task-id="course"]')
   assert.equal(await course.locator('input[type="checkbox"]:visible').count(), 2)
+  const checkedColors = await course.locator('.subtask-checkbox:checked').evaluate(box => [
+    getComputedStyle(box).backgroundColor, getComputedStyle(box, '::after').color,
+  ])
+  assert.deepEqual(checkedColors, ['rgb(191, 255, 0)', 'rgb(10, 10, 10)'])
+  assert.equal(await course.getByRole('button', { name: /^Remove milestone/ }).count(), 0)
   assert.equal(await course.locator('.task-title-row .progress-chip').textContent(), '1/2')
   await course.getByRole('button', { name: 'Status: In Progress' }).tap()
   await course.getByRole('button', { name: 'Blocked' }).waitFor()
+  assert.equal(await course.getByText('Change status...').count(), 0)
+  assert.equal(await course.getByRole('button', { name: 'To Do', exact: true }).count(), 1)
   await page.keyboard.press('Escape')
   await card.getByRole('button', { name: 'Show details' }).tap()
   const book = page.locator('[data-task-id="book"]')
   assert.equal(await book.getByRole('checkbox').count(), 0)
   await book.getByRole('button', { name: 'Show details' }).tap()
   await course.getByRole('button', { name: 'Show details' }).tap()
+  assert.equal(await course.getByRole('button', { name: /^Remove milestone/ }).count(), 2)
   const layout = task => task.evaluate(el => {
     const rect = selector => el.querySelector(selector).getBoundingClientRect()
     const bounds = el.getBoundingClientRect()
