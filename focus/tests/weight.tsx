@@ -1,8 +1,7 @@
 import { createRoot } from 'react-dom/client'
-import { ThemeProvider } from '../src/hooks/useTheme'
 import { WeightPage } from '../src/weight/WeightApp'
 import { setTokenProvider } from '../src/api/client'
-import '../src/styles/shared.css'
+import '../src/styles/focus.css'
 
 // This test document is served only by the explicitly enabled local preview.
 const api = import.meta.env.VITE_API_URL || 'http://localhost:5556/api'
@@ -12,4 +11,4 @@ setTokenProvider(async () => {
   if (!response.ok) throw new Error('Local preview API is unavailable.')
   return (await response.json()).token
 })
-createRoot(document.getElementById('root')!).render(<ThemeProvider><WeightPage isReady account={null} /></ThemeProvider>)
+createRoot(document.getElementById('root')!).render(<WeightPage isReady account={null} />)

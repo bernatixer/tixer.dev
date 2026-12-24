@@ -15,7 +15,7 @@ const { default: ReactDOM } = await import('/node_modules/.vite/deps/react-dom_c
 const { createRoot } = ReactDOM;
 const { FinanceSelect, FinanceDateInput } = await import('/src/finance/FinanceControls.tsx');
 const { StyledSelect } = await import('/src/components/todo/StyledSelect.tsx');
-await import('/src/styles/shared.css');
+await import('/src/styles/focus.css');
 await import('/src/finance/finance.css');
 const h = React.createElement;
 const options = [{id:'eur',label:'Euro'}, {id:'gbp',label:'Disabled sterling',disabled:true}, {id:'usd',label:'Dollar'}];

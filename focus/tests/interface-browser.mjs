@@ -7,7 +7,8 @@ const weekStart = '2026-12-14'
 const goal = { id: 'swim', weekStart, title: 'Swim', progress: 1, target: 3, recurring: false, order: 0 }
 
 try {
-  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true })
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, colorScheme: 'light' })
+  await page.addInitScript(() => localStorage.setItem('theme', 'softLight'))
   const button = name => page.getByRole('button', { name, exact: true })
   let taskWrites = 0
   let goalWrites = 0
@@ -44,6 +45,8 @@ try {
 
   await page.goto('http://localhost:3000/tests/todo.html')
   await button('Retry goals').waitFor()
+  assert.equal(await page.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(10, 10, 10)')
+  assert.equal(await page.locator('.theme-toggle').count(), 0)
   assert.equal(await button('Add weekly goal').count(), 0)
   failGoals = false
   await button('Retry goals').click()

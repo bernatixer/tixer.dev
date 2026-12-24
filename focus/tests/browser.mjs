@@ -164,12 +164,8 @@ try {
   assert.equal(await page.getByText('Income history & forecast', { exact: true }).count(), 0)
   assert.equal(await page.getByRole('rowheader', { name: /^Income/ }).count(), 1)
   assert.equal(await page.locator('.finance-viewbar').evaluate(element => getComputedStyle(element).borderBottomWidth), '0px')
-  assert.equal(await page.locator('.theme-toggle svg').evaluate(element => element.getBoundingClientRect().width), 14, 'theme icon was squeezed by finance button padding')
-  const originalTheme = await page.locator('html').getAttribute('data-theme')
-  await page.locator('.theme-toggle').click()
-  assert.notEqual(await page.locator('html').getAttribute('data-theme'), originalTheme)
-  await page.locator('.theme-toggle').click()
-  assert.equal(await page.locator('html').getAttribute('data-theme'), originalTheme)
+  assert.equal(await page.locator('.theme-toggle').count(), 0)
+  assert.equal(await page.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(10, 10, 10)')
   const gaps = []
   for (const name of ['Overview', 'Accounts', 'Plan']) {
     await tab(page, name)
@@ -201,8 +197,6 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'mobile page overflows horizontally')
   await page.screenshot({ path: '/tmp/focus-finance-review/overview-mobile.png', fullPage: true })
-  await page.getByRole('button', { name: 'Switch to dark theme', exact: true }).click()
-  await page.screenshot({ path: '/tmp/focus-finance-review/overview-mobile-dark.png', fullPage: true })
   await page.setViewportSize({ width: 1280, height: 900 })
 
   await tab(page, 'Accounts')

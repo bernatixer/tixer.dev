@@ -2,23 +2,12 @@
 // SIGN IN PAGE
 // ============================================
 
-import { FC, useEffect, useRef } from 'react'
+import type { FC } from 'react'
 import { SignIn } from '@clerk/clerk-react'
-import { useTheme } from '@/hooks/useTheme'
-import type { ThemeId } from '@/styles/theme'
 // boffin: load sign-in styles with the component in every document.
 import './SignInPage.css'
 
 export const SignInPage: FC<{ redirectUrl?: string }> = ({ redirectUrl }) => {
-  const { themeId, setTheme } = useTheme()
-  const prevTheme = useRef<ThemeId>(themeId)
-
-  useEffect(() => {
-    prevTheme.current = themeId
-    setTheme('cyberDark')
-    return () => { setTheme(prevTheme.current) }
-  }, [])
-
   return (
     <div className="signin-container">
       <div className="signin-background" />

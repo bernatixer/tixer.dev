@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react'
-import { useTheme } from '@/hooks/useTheme'
 import '@/styles/app-header.css'
 
 type App = 'todo' | 'finance' | 'weight'
 const apps: Record<App, { label: string; href: string }> = { todo: { label: 'Todo', href: '/' }, finance: { label: 'Finance', href: '/finance.html' }, weight: { label: 'Weight', href: '/weight.html' } }
 
 export function AppHeader({ mode, children, onLeaveBoard }: { mode: App; children?: ReactNode; onLeaveBoard?: () => void }) {
-  const { themeId, toggle } = useTheme()
-  const dark = themeId === 'cyberDark'
   const icons = {
     todo: <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h5v18H3zm7 0h5v12h-5zm7 0h5v8h-5z" /></svg>,
     weight: <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm2 9h10a5 5 0 0 0-10 0Zm4.2 0L13 6.8l1 .4L12.8 11Z" /></svg>,
@@ -23,8 +20,6 @@ export function AppHeader({ mode, children, onLeaveBoard }: { mode: App; childre
           : <a key={app} className="focus-switch__item" href={apps[app].href} onClick={app === 'todo' ? undefined : onLeaveBoard} aria-label={apps[app].label} title={apps[app].label}>{icons[app]}</a>)}
       </nav>
     </div>
-    <div className="header-controls">{children}<button type="button" className="theme-toggle" onClick={toggle} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} title={dark ? 'Light mode' : 'Dark mode'}>
-      {dark ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="5" /><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" /></svg> : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" /></svg>}
-    </button></div>
+    <div className="header-controls">{children}</div>
   </header>
 }

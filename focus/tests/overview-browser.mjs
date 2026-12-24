@@ -12,9 +12,8 @@ window.__vite_plugin_react_preamble_installed__ = true;
 const { default: React } = await import('/node_modules/.vite/deps/react.js');
 const { default: ReactDOM } = await import('/node_modules/.vite/deps/react-dom_client.js');
 const { Overview } = await import('/src/finance/Overview.tsx');
-const { ThemeProvider } = await import('/src/hooks/useTheme.tsx');
 const { createDefaultFinanceData } = await import('/src/finance/model.ts');
-await import('/src/styles/shared.css');
+await import('/src/styles/focus.css');
 await import('/src/finance/finance.css');
 const root = ReactDOM.createRoot(document.getElementById('root'));
 window.renderOverview = scenario => {
@@ -67,7 +66,7 @@ window.renderOverview = scenario => {
     data.snapshots = [{ id: 'snapshot', date: '2026-10-12', incomeAnnual: null, cash: [], portfolios: [{ id: 'unknown', balance: null, observedOn: null, totalContributions: null, totalWithdrawals: null, cashFlowsConfirmed: false }], debts: [] }];
   }
   if (scenario === 'loan-warning') { data.debts[0].annualRatePercent = 100; data.debts[0].monthlyPayment = 100; data.debts[0].variableAssumption = true; }
-  root.render(React.createElement(ThemeProvider, null, React.createElement('main', { className: 'finance-app', 'data-scenario': scenario }, React.createElement(Overview, { data, onEditAccounts(id) { window.editedInvestment = id; } }))));
+  root.render(React.createElement('main', { className: 'finance-app', 'data-scenario': scenario }, React.createElement(Overview, { data, onEditAccounts(id) { window.editedInvestment = id; } })));
 };
 window.renderOverview('suggested');
 </script></body></html>`

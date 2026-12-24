@@ -27,26 +27,18 @@
     padding: 0;
 }
 
-.todo-container .header-btn,
-.todo-container .theme-toggle {
+.todo-container .header-btn {
     border: none;
     color: var(--bone);
     opacity: 0.8;
     transition: none;
-}
-
-.todo-container .header-btn {
     font-size: 0.75rem;
     padding: 0 8px;
     letter-spacing: 0.01em;
 }
 
-.todo-container .theme-toggle {
-    color: var(--text-secondary);
-}
-
 @media (hover: hover) {
-    .todo-container .app-header :is(.header-btn, .theme-toggle):hover {
+    .todo-container .app-header .header-btn:hover {
         color: var(--acid);
         background: rgba(var(--acid-rgb), 0.06);
         opacity: 1;
@@ -123,7 +115,7 @@
 .todo-board-v2 {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(310px, 29vw, 380px);
-    gap: 24px;
+    gap: 20px;
     align-items: start;
 }
 
@@ -141,18 +133,11 @@
 .active-section,
 .sidebar-section {
     min-width: 0;
-    border: 1px solid rgba(var(--white-rgb), 0.06);
-    background: rgba(var(--white-rgb), 0.015);
-}
-
-.active-section.section-doing {
-    border-color: rgba(var(--acid-rgb), 0.12);
 }
 
 .active-section-header,
 .sidebar-section-header {
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--border-default);
+    padding-bottom: 8px;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -200,7 +185,6 @@
 
 .active-section-tasks,
 .sidebar-section-tasks {
-    padding: 10px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -257,10 +241,6 @@
     flex-direction: column;
     gap: 20px;
     min-width: 0;
-}
-
-.section-blocked {
-    border-color: rgba(255, 149, 0, 0.15);
 }
 
 .section-blocked .sidebar-section-title,
@@ -387,6 +367,14 @@
 .task-card:hover {
     background: rgba(var(--white-rgb), 0.05);
     border-color: rgba(var(--white-rgb), 0.12);
+}
+
+.todo-board-v2 .task-card {
+    background-color: #141414;
+}
+
+.todo-board-v2 .task-card:hover {
+    background-color: #191919;
 }
 
 .task-card.priority-urgent::before {
@@ -2223,64 +2211,6 @@ body.filtering .task-card.filtered-out {
 }
 
 /* ============================================
-   THEME OVERRIDES
-   ============================================ */
-
-[data-theme="cyberDark"] .weekly-goals {
-    padding: 0;
-    border: 0;
-    background: transparent;
-}
-
-[data-theme="cyberDark"] .todo-board-v2 {
-    gap: 20px;
-}
-
-[data-theme="cyberDark"] :is(.active-section, .sidebar-section) {
-    background: transparent;
-    border: 0;
-}
-
-[data-theme="cyberDark"] :is(.active-section-header, .sidebar-section-header) {
-    padding: 0 0 8px;
-    border-bottom: 0;
-}
-
-[data-theme="cyberDark"] :is(.active-section-tasks, .sidebar-section-tasks) {
-    padding: 0;
-}
-
-/* Preserve the card colors after removing the translucent background behind them. */
-[data-theme="cyberDark"] .todo-board-v2 .task-card {
-    background-color: #141414;
-}
-
-[data-theme="cyberDark"] .todo-board-v2 .task-card:hover {
-    background-color: #191919;
-}
-
-[data-theme="softLight"] .due-date.soon {
-    background: rgba(217, 119, 6, 0.12);
-    color: #92400E;
-}
-
-[data-theme="softLight"] .task-card[data-age="aging"] .age-badge {
-    background: rgba(217, 119, 6, 0.12);
-    color: #92400E;
-}
-
-[data-theme="softLight"] .tag-ideas {
-    background: rgba(217, 119, 6, 0.12);
-    color: #92400E;
-}
-
-[data-theme="softLight"] .tag-editor-dropdown {
-    background: var(--bg-surface);
-    border-color: var(--border-default);
-    box-shadow: var(--shadow-md);
-}
-
-/* ============================================
    NEW TASK MODAL — Card-shaped composer
    ============================================ */
 
@@ -2680,14 +2610,7 @@ body:has(.new-task-overlay[open]) {
 
 .weekly-goals {
     margin-bottom: 24px;
-    padding: 16px 18px 18px;
-    border: 1px solid rgba(var(--white-rgb), 0.08);
-    background: rgba(var(--white-rgb), 0.015);
     position: relative;
-}
-
-.weekly-goals--collapsed {
-    padding: 10px 18px;
 }
 
 .weekly-goals__header {
