@@ -189,6 +189,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   const completedMilestones = task.milestones.filter(st => st.completed).length
   const isFilteredOut = activeFilter !== null && !task.tags.includes(activeFilter)
   const isActive = variant === 'active'
+  const showDetails = isActive || expanded
   const showMeta = expanded || task.tags.length > 0 || !!task.dueDate || (isActive && !!task.recurrence)
 
   // Sync values when task changes
@@ -314,20 +315,11 @@ export const TaskCard: FC<TaskCardProps> = memo(({
     }
   }
 
-  const handleAddMilestone = (e: MouseEvent | KeyboardEvent) => {
-    e.stopPropagation()
+  const handleAddMilestone = () => {
     if (newMilestoneText.trim()) {
       addMilestone({ task, text: newMilestoneText.trim() })
       setNewMilestoneText('')
       milestoneInputRef.current?.focus()
-    }
-  }
-
-  const handleMilestoneKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      handleAddMilestone(e)
-    } else if (e.key === 'Escape') {
-      setNewMilestoneText('')
     }
   }
 
@@ -361,20 +353,6 @@ export const TaskCard: FC<TaskCardProps> = memo(({
           </button>
         )}
       </div>
-
-      {!isActive && (
-        <MilestonesSection
-          milestones={task.milestones}
-          onToggle={handleMilestoneToggle}
-          onDelete={handleMilestoneDelete}
-          onReorder={handleMilestoneReorder}
-          newMilestoneText={newMilestoneText}
-          onNewMilestoneTextChange={setNewMilestoneText}
-          onAddMilestone={handleAddMilestone}
-          onNewMilestoneKeyDown={handleMilestoneKeyDown}
-          inputRef={milestoneInputRef}
-        />
-      )}
 
       <div className="task-expanded-actions">
         {onBlockTask && task.columnId !== 'blocked' && task.columnId !== 'done' && (
@@ -410,7 +388,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
 
   const titleRow = (
     <div className="task-title-row">
-      <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={isActive ? 18 : 14} />
+      <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={showDetails ? 18 : 14} />
       <TaskTypeIcon task={task} />
       {isEditingTitle ? (
         <input
@@ -445,7 +423,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   const classNames = [
     'task-card',
     `priority-${task.priority}`,
-    `variant-${variant}`,
+    showDetails ? 'variant-active' : 'variant-compact',
     expanded ? 'expanded' : '',
     isDragging ? 'dragging' : '',
     isFilteredOut ? 'filtered-out' : '',
@@ -453,53 +431,6 @@ export const TaskCard: FC<TaskCardProps> = memo(({
     .filter(Boolean)
     .join(' ')
 
-  // ============================================
-  // ACTIVE CARD (In Progress)
-  // ============================================
-  if (isActive) {
-    return (
-      <div
-        ref={setNodeRef}
-        className={classNames}
-        data-task-id={task.id}
-        data-age={ageState}
-        data-tags={task.tags.join(',')}
-        onClick={handleCardClick}
-        onPointerDown={event => listeners?.onPointerDown(event)}
-      >
-        <div className="task-header">{titleRow}</div>
-
-        <MilestonesSection
-          milestones={task.milestones}
-          onToggle={handleMilestoneToggle}
-          onDelete={handleMilestoneDelete}
-          onReorder={handleMilestoneReorder}
-          newMilestoneText={newMilestoneText}
-          onNewMilestoneTextChange={setNewMilestoneText}
-          onAddMilestone={handleAddMilestone}
-          onNewMilestoneKeyDown={handleMilestoneKeyDown}
-          inputRef={milestoneInputRef}
-          variant="active"
-        />
-
-        {showMeta && (
-          <div className="task-footer">
-            <div className="task-footer-left">
-              <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
-              {task.recurrence && <RecurringBadge recurrence={task.recurrence} />}
-              <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
-            </div>
-          </div>
-        )}
-
-        {expanded && renderExpandedContent()}
-      </div>
-    )
-  }
-
-  // ============================================
-  // COMPACT CARD (Up Next, Blocked, Inbox)
-  // ============================================
   const showBlockedStrip = task.columnId === 'blocked' && task.blockedBy
 
   return (
@@ -510,6 +441,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       data-age={ageState}
       data-tags={task.tags.join(',')}
       onClick={handleCardClick}
+      onPointerDown={isActive ? event => listeners?.onPointerDown(event) : undefined}
     >
       {showBlockedStrip && (
         <BlockedStrip
@@ -519,17 +451,31 @@ export const TaskCard: FC<TaskCardProps> = memo(({
         />
       )}
 
-      <div className="task-header">
-        {titleRow}
-        {showMeta && (
-          <div className="task-meta">
-            <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
-            <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
-          </div>
-        )}
-      </div>
+      <div className="task-header">{titleRow}</div>
 
-      {/* Expanded content for compact cards too */}
+      {showDetails && (
+        <MilestonesSection
+          milestones={task.milestones}
+          onToggle={handleMilestoneToggle}
+          onDelete={handleMilestoneDelete}
+          onReorder={handleMilestoneReorder}
+          newMilestoneText={newMilestoneText}
+          onNewMilestoneTextChange={setNewMilestoneText}
+          onAddMilestone={handleAddMilestone}
+          inputRef={milestoneInputRef}
+        />
+      )}
+
+      {showMeta && (
+        <div className="task-footer">
+          <div className="task-footer-left">
+            <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
+            {showDetails && task.recurrence && <RecurringBadge recurrence={task.recurrence} />}
+            <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
+          </div>
+        </div>
+      )}
+
       {expanded && renderExpandedContent()}
     </div>
   )

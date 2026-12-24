@@ -1,4 +1,4 @@
-import { FC, KeyboardEvent, MouseEvent, ReactNode, RefObject, useState } from 'react'
+import { FC, KeyboardEvent, ReactNode, RefObject, useState } from 'react'
 import type { Milestone } from '@/todo/types'
 
 // Markdown links: [label](url). Only http(s)/mailto get linkified.
@@ -43,12 +43,10 @@ interface MilestonesSectionProps {
   onToggle: (milestoneId: string) => void
   onDelete?: (milestoneId: string) => void
   onReorder?: (from: number, to: number) => void
-  newMilestoneText?: string
-  onNewMilestoneTextChange?: (value: string) => void
-  onAddMilestone?: (event: MouseEvent | KeyboardEvent) => void
-  onNewMilestoneKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
+  newMilestoneText: string
+  onNewMilestoneTextChange: (value: string) => void
+  onAddMilestone: () => void
   inputRef?: RefObject<HTMLInputElement>
-  variant?: 'active' | 'compact'
 }
 
 export const MilestonesSection: FC<MilestonesSectionProps> = ({
@@ -56,18 +54,25 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
   onToggle,
   onDelete,
   onReorder,
-  newMilestoneText = '',
+  newMilestoneText,
   onNewMilestoneTextChange,
   onAddMilestone,
-  onNewMilestoneKeyDown,
   inputRef,
-  variant = 'compact',
 }) => {
-  const isActive = variant === 'active'
-  const wrapperClassName = isActive ? 'active-milestones' : 'subtasks-container'
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   // Drop target as a gap between rows: 0 = above the first, length = below the last.
   const [overGap, setOverGap] = useState<number | null>(null)
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      event.stopPropagation()
+      onAddMilestone()
+    } else if (event.key === 'Escape' && newMilestoneText) {
+      event.preventDefault()
+      onNewMilestoneTextChange('')
+    }
+  }
 
   const endDrag = () => {
     setDragIndex(null)
@@ -104,12 +109,12 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
       : {}
 
   return (
-    <div className={wrapperClassName} onClick={e => e.stopPropagation()}>
+    <div className="active-milestones" onClick={e => e.stopPropagation()}>
       {milestones.map((milestone, index) => (
         <label
           key={milestone.id}
           className={[
-            isActive ? 'milestone-item' : 'subtask-item',
+            'milestone-item',
             milestone.completed ? 'completed' : '',
             dragIndex === index ? 'dragging' : '',
             showGap(index) ? 'drag-over' : '',
@@ -134,7 +139,7 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
             }}
             onChange={() => onToggle(milestone.id)}
           />
-          <span className={isActive ? 'milestone-text' : 'subtask-text'}>
+          <span className="milestone-text">
             {renderMilestoneText(milestone.text)}
           </span>
           {onDelete && (
@@ -155,25 +160,17 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
         </label>
       ))}
 
-      {onNewMilestoneTextChange && onAddMilestone && onNewMilestoneKeyDown && (
-        <div className={isActive ? 'milestone-add' : 'add-subtask-section'}>
-          <input
-            ref={inputRef}
-            type="text"
-            className={isActive ? 'milestone-add-input' : 'add-subtask-input'}
-            value={newMilestoneText}
-            onChange={e => onNewMilestoneTextChange(e.target.value)}
-            onKeyDown={onNewMilestoneKeyDown}
-            placeholder="Add milestone…"
-            onClick={e => e.stopPropagation()}
-          />
-          {!isActive && newMilestoneText.trim() && (
-            <button type="button" className="add-subtask-btn" onClick={onAddMilestone}>
-              Add
-            </button>
-          )}
-        </div>
-      )}
+      <div className="milestone-add">
+        <input
+          ref={inputRef}
+          type="text"
+          className="milestone-add-input"
+          value={newMilestoneText}
+          onChange={e => onNewMilestoneTextChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Add milestone…"
+        />
+      </div>
     </div>
   )
 }

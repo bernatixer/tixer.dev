@@ -112,14 +112,30 @@ try {
   await page.keyboard.press('Escape')
   await card.getByRole('button', { name: 'Show details' }).tap()
   const book = page.locator('[data-task-id="book"]')
+  assert.equal(await book.getByRole('checkbox').count(), 0)
   await book.getByRole('button', { name: 'Show details' }).tap()
-  const addPosition = task => task.locator('.add-subtask-section').evaluate(row => {
+  await course.getByRole('button', { name: 'Show details' }).tap()
+  const layout = task => task.evaluate(el => {
+    const rect = selector => el.querySelector(selector).getBoundingClientRect()
+    const bounds = el.getBoundingClientRect()
+    const next = el.querySelector('input[type="checkbox"]:not(:checked)')
+    return {
+      indent: next.getBoundingClientRect().left - bounds.left,
+      highlight: getComputedStyle(next).borderColor,
+      deleteInset: bounds.right - rect('.milestone-delete').right,
+      order: ['.milestone-delete', '.tag-editor-trigger', '.due-date', '.task-description']
+        .sort((a, b) => rect(a).top - rect(b).top || rect(a).left - rect(b).left),
+    }
+  })
+  assert.deepEqual(await layout(book), await layout(course))
+  await course.getByRole('button', { name: 'Hide details' }).tap()
+  const addPosition = task => task.locator('.milestone-add').evaluate(row => {
     const list = row.parentElement.getBoundingClientRect()
     const box = row.getBoundingClientRect()
     return { x: box.x - list.x + parseFloat(getComputedStyle(row, '::before').left), y: box.y - list.y + box.height / 2 }
   })
   const checkbox = await book.locator('.subtask-checkbox').first().evaluate(input => {
-    const list = input.closest('.subtasks-container').getBoundingClientRect()
+    const list = input.closest('.active-milestones').getBoundingClientRect()
     const box = input.getBoundingClientRect()
     return { x: box.x - list.x, y: box.y - list.y + box.height / 2 }
   })

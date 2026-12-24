@@ -484,18 +484,8 @@ button.task-title {
     transform: scale(1.15);
 }
 
-.task-meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    min-width: 0;
-    flex-shrink: 1;
-}
-
 /* ============================================
-   TASK CARD - Active variant (main zone)
+   TASK CARD - In Progress and expanded tasks
    ============================================ */
 
 .task-card.variant-active {
@@ -504,8 +494,10 @@ button.task-title {
     flex-direction: column;
 }
 
-.task-card.variant-active[data-task-id] {
-    padding: 14px;
+.task-card[data-task-id] {
+    --card-padding-x: 14px;
+    --card-padding-y: var(--card-padding-x);
+    padding: var(--card-padding-y) var(--card-padding-x);
 }
 
 .task-card.variant-active .active-milestones {
@@ -538,11 +530,12 @@ button.task-title {
 }
 
 /* ============================================
-   INLINE MILESTONES (active cards)
+   INLINE MILESTONES
    ============================================ */
 
 .active-milestones {
     --ms-gap: 8px;
+    --ms-box-size: 14px;
     --ms-box-left: 22px;
     margin-top: 10px;
     display: flex;
@@ -550,8 +543,14 @@ button.task-title {
     gap: 2px;
 }
 
-.milestone-item {
+.milestone-item,
+.milestone-add {
     display: flex;
+    position: relative;
+    min-height: 24px;
+}
+
+.milestone-item {
     align-items: center;
     gap: var(--ms-gap);
     padding: 4px 6px 4px var(--ms-box-left);
@@ -610,25 +609,12 @@ button.task-title {
     color: var(--priority-urgent);
 }
 
-.milestone-add {
+.milestone-item + .milestone-add {
     margin-top: 2px;
 }
 
-.active-milestones,
-.subtasks-container {
-    --ms-box-size: 14px;
-}
-
-.milestone-item,
-.subtask-item,
-.milestone-add,
-.add-subtask-section {
-    position: relative;
-}
-
 /* The input's padding extends under the marker so clicking it focuses the field. */
-.milestone-add::before,
-.add-subtask-section::before {
+.milestone-add::before {
     content: '+';
     pointer-events: none;
     position: absolute;
@@ -645,7 +631,7 @@ button.task-title {
     color: var(--text-secondary);
 }
 
-:is(.milestone-add, .add-subtask-section):focus-within::before {
+.milestone-add:focus-within::before {
     color: var(--acid);
 }
 
@@ -657,6 +643,10 @@ button.task-title {
 }
 
 @media (hover: none) {
+    .milestone-add {
+        min-height: 32px;
+    }
+
     .task-card[data-task-id]:not(.expanded) .milestone-add {
         display: none;
     }
@@ -678,23 +668,19 @@ button.task-title {
     user-select: none;
 }
 
-.milestone-item:hover .milestone-grip,
-.subtask-item:hover .milestone-grip {
+.milestone-item:hover .milestone-grip {
     opacity: 0.3;
 }
 
-.milestone-item.dragging,
-.subtask-item.dragging {
+.milestone-item.dragging {
     opacity: 0.4;
 }
 
-.milestone-item.drag-over,
-.subtask-item.drag-over {
+.milestone-item.drag-over {
     box-shadow: inset 0 2px 0 var(--acid);
 }
 
-.milestone-item.drag-over-end,
-.subtask-item.drag-over-end {
+.milestone-item.drag-over-end {
     box-shadow: inset 0 -2px 0 var(--acid);
 }
 
@@ -709,13 +695,13 @@ button.task-title {
     border-bottom-color: currentColor;
 }
 
-.milestone-item.completed .milestone-link,
-.subtask-item.completed .milestone-link {
+.milestone-item.completed .milestone-link {
     color: inherit;
 }
 
-.milestone-add-input,
-.add-subtask-input {
+.milestone-add-input {
+    width: 100%;
+    min-width: 0;
     padding: 4px 0 4px calc(var(--ms-box-left) + var(--ms-box-size) + var(--ms-gap));
     background: transparent;
     border: none;
@@ -727,24 +713,17 @@ button.task-title {
     transition: color 0.15s;
 }
 
-.milestone-add-input {
-    width: 100%;
-}
-
-.milestone-add-input:focus,
-.add-subtask-input:focus {
+.milestone-add-input:focus {
     font-style: normal;
 }
 
-.milestone-add-input::placeholder,
-.add-subtask-input::placeholder {
+.milestone-add-input::placeholder {
     color: var(--bone);
     opacity: 0.4;
     font-style: italic;
 }
 
-.milestone-add-input:focus::placeholder,
-.add-subtask-input:focus::placeholder {
+.milestone-add-input:focus::placeholder {
     opacity: 0.25;
 }
 
@@ -753,7 +732,8 @@ button.task-title {
    ============================================ */
 
 .task-card.variant-compact {
-    padding: 8px 10px;
+    --card-padding-x: 10px;
+    --card-padding-y: 8px;
 }
 
 .drag-handle {
@@ -780,7 +760,7 @@ button.task-title {
     outline-offset: 2px;
 }
 
-.task-card :is(.new-task-title-input, textarea, .milestone-add-input, .add-subtask-input):focus {
+.task-card :is(.new-task-title-input, textarea, .milestone-add-input):focus {
     box-shadow: inset 0 -1px var(--acid);
 }
 
@@ -819,18 +799,6 @@ button.task-title {
     font-size: 0.88rem;
 }
 
-.task-card.variant-compact .task-header {
-    margin-bottom: 0;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-}
-
-.task-card.variant-compact .task-meta {
-    justify-content: flex-start;
-    padding-left: 20px;
-}
-
 /* ============================================
    BLOCKED STRIP — a band across the top of the card,
    not another box inside it.
@@ -842,9 +810,8 @@ button.task-title {
     gap: 7px;
     font-family: var(--font-mono, 'JetBrains Mono', monospace);
     font-size: 0.68rem;
-    padding: 5px 10px;
-    /* full-bleed over .task-card.variant-compact padding */
-    margin: -8px -10px 8px;
+    padding: 5px var(--card-padding-x);
+    margin: calc(-1 * var(--card-padding-y)) calc(-1 * var(--card-padding-x)) var(--card-padding-y);
     color: var(--priority-high);
     background: rgba(255, 149, 0, 0.09);
     border-bottom: 1px solid rgba(255, 149, 0, 0.16);
@@ -923,7 +890,8 @@ button.task-title {
 }
 
 .task-card.variant-compact .task-footer {
-    display: none;
+    margin-top: 6px;
+    padding-left: 20px;
 }
 
 .task-actions {
@@ -1273,10 +1241,6 @@ button.task-title {
     margin-bottom: 12px;
 }
 
-.variant-compact .task-description-section {
-    margin-bottom: 6px;
-}
-
 .task-description {
     width: 100%;
     text-align: left;
@@ -1324,37 +1288,6 @@ button.task-title {
     word-break: break-word;
 }
 
-/* Subtasks */
-.subtasks-container {
-    --ms-gap: 10px;
-    --ms-box-left: 0px;
-}
-
-.subtask-item,
-.add-subtask-section {
-    display: flex;
-    align-items: center;
-    gap: var(--ms-gap);
-    min-height: 28px;
-}
-
-@media (hover: none) {
-    .subtask-item,
-    .add-subtask-section {
-        min-height: 36px;
-    }
-}
-
-.subtask-item {
-    padding: 4px 0;
-    cursor: pointer;
-    transition: opacity 0.2s ease;
-}
-
-.subtask-item:hover {
-    opacity: 0.8;
-}
-
 .subtask-checkbox {
     appearance: none;
     -webkit-appearance: none;
@@ -1387,45 +1320,6 @@ button.task-title {
     font-size: 0.68rem;
     color: var(--acid);
     font-weight: 700;
-}
-
-.subtask-text {
-    overflow-wrap: anywhere;
-    font-size: 0.75rem;
-    color: var(--bone);
-    opacity: 0.8;
-    line-height: 1.4;
-}
-
-.subtask-item.completed .subtask-text {
-    text-decoration: line-through;
-    opacity: 0.4;
-}
-
-.add-subtask-input {
-    flex: 1;
-    min-width: 0;
-    align-self: stretch;
-    padding-block: 0;
-}
-
-.add-subtask-btn {
-    padding: 4px 12px;
-    background: var(--acid);
-    border: none;
-    color: var(--void);
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
-    font-size: 0.62rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    font-weight: 600;
-    cursor: pointer;
-    border-radius: 999px;
-    transition: opacity 0.15s;
-}
-
-.add-subtask-btn:hover {
-    opacity: 0.85;
 }
 
 /* ============================================
@@ -2189,7 +2083,7 @@ button.task-title {
 
 @media (max-width: 540px) {
     .task-card.variant-active[data-task-id] {
-        padding: 12px;
+        --card-padding-x: 12px;
     }
 
     .sidebar-section-header {
