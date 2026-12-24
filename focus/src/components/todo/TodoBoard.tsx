@@ -98,13 +98,18 @@ const sortTasks = (tasks: Task[], mode: SortMode): Task[] => {
 
 const SortSelect: FC<{
   columnId: ColumnId
+  title: string
   value: SortMode
   onChange: (columnId: ColumnId, value: SortMode) => void
-}> = ({ columnId, value, onChange }) => (
-  <label className="section-sort">
-    <span className="section-sort-label">Sort</span>
+}> = ({ columnId, title, value, onChange }) => (
+  <label className="section-sort" title={`Sort ${title}`}>
+    {value !== 'manual' && <span aria-hidden>{SORT_OPTIONS.find(option => option.id === value)?.label}</span>}
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+      <path d="M1 3h14v1.5H1zm0 4.25h10v1.5H1zm0 4.25h6V13H1z" />
+    </svg>
     <select
       className="section-sort-select"
+      aria-label={`Sort ${title}`}
       value={value}
       onChange={e => onChange(columnId, e.target.value as SortMode)}
       onClick={e => e.stopPropagation()}
@@ -158,10 +163,10 @@ const DroppableZone: FC<{ id: string; children: React.ReactNode; className?: str
 }
 
 // ============================================
-// SIDEBAR SECTION (Todo / Inbox)
+// COMPACT SECTION (Up Next, Blocked, Inbox)
 // ============================================
 
-interface SidebarSectionProps {
+interface CompactSectionProps {
   columnId: ColumnId
   title: string
   tasks: Task[]
@@ -171,15 +176,20 @@ interface SidebarSectionProps {
   sortMode: SortMode
   onSortChange: (columnId: ColumnId, value: SortMode) => void
   onBlockTask: (task: Task) => void
-  onAddTask: () => void
+  onAddTask?: () => void
 }
 
-const SidebarSection: FC<SidebarSectionProps> = ({
+const CompactSection: FC<CompactSectionProps> = ({
   columnId, title, tasks, allTasks, activeFilter, availableTags, sortMode, onSortChange, onBlockTask, onAddTask,
 }) => {
   const sortedTasks = useMemo(() => sortTasks(tasks, sortMode), [tasks, sortMode])
   const taskIds = sortedTasks.map(t => t.id)
   const isManual = sortMode === 'manual'
+  const addTask = onAddTask && (
+    <button className="add-task-inline" onClick={onAddTask} aria-label={`Add task to ${title}`}>
+      Add task
+    </button>
+  )
 
   return (
     <div className={`sidebar-section section-${columnId}`}>
@@ -188,10 +198,11 @@ const SidebarSection: FC<SidebarSectionProps> = ({
           <h3 className="sidebar-section-title">{title}</h3>
           <span className="sidebar-section-count">{tasks.length}</span>
         </div>
-        <SortSelect columnId={columnId} value={sortMode} onChange={onSortChange} />
+        {tasks.length > 0 && addTask}
+        <SortSelect columnId={columnId} title={title} value={sortMode} onChange={onSortChange} />
       </div>
       <DroppableZone id={columnId} className="sidebar-section-tasks">
-        <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
+        <SortableContext items={taskIds} strategy={columnId === 'todo' ? rectSortingStrategy : verticalListSortingStrategy}>
           {sortedTasks.map(task => (
             <TaskCard
               key={task.id}
@@ -205,11 +216,7 @@ const SidebarSection: FC<SidebarSectionProps> = ({
             />
           ))}
         </SortableContext>
-        {columnId !== 'blocked' && (
-          <button className="add-task-inline" onClick={onAddTask}>
-            Add task
-          </button>
-        )}
+        {tasks.length === 0 && addTask}
       </DroppableZone>
     </div>
   )
@@ -384,7 +391,7 @@ export const TodoBoard: FC<TodoBoardProps> = ({
                   <h2 className="active-section-title">In Progress</h2>
                   <span className="active-section-count">{doingTasks.length}</span>
                 </div>
-                <SortSelect columnId="doing" value={sortModes.doing} onChange={handleSortChange} />
+                <SortSelect columnId="doing" title="In Progress" value={sortModes.doing} onChange={handleSortChange} />
               </div>
               <DroppableZone id="doing" className="active-section-tasks doing-grid">
                 <SortableContext items={doingIds} strategy={rectSortingStrategy}>
@@ -415,25 +422,7 @@ export const TodoBoard: FC<TodoBoardProps> = ({
               </div>
             </DroppableZone>
           )}
-        </div>
-
-        {/* ===== SIDEBAR: Queue ===== */}
-        <div className="sidebar-zone">
-          {blockedTasks.length > 0 && (
-            <SidebarSection
-              columnId="blocked"
-              title="Blocked"
-              tasks={blockedTasks}
-              allTasks={tasks}
-              activeFilter={activeFilter}
-              availableTags={availableTags}
-              sortMode={sortModes.blocked}
-              onSortChange={handleSortChange}
-              onBlockTask={onBlockTask}
-              onAddTask={() => {}}
-            />
-          )}
-          <SidebarSection
+          <CompactSection
             columnId="todo"
             title="Up Next"
             tasks={todoTasks}
@@ -445,7 +434,23 @@ export const TodoBoard: FC<TodoBoardProps> = ({
             onBlockTask={onBlockTask}
             onAddTask={() => onAddTask('todo')}
           />
-          <SidebarSection
+        </div>
+
+        <div className="sidebar-zone">
+          {blockedTasks.length > 0 && (
+            <CompactSection
+              columnId="blocked"
+              title="Blocked"
+              tasks={blockedTasks}
+              allTasks={tasks}
+              activeFilter={activeFilter}
+              availableTags={availableTags}
+              sortMode={sortModes.blocked}
+              onSortChange={handleSortChange}
+              onBlockTask={onBlockTask}
+            />
+          )}
+          <CompactSection
             columnId="inbox"
             title="Inbox"
             tasks={inboxTasks}

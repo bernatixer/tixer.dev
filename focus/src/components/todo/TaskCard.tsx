@@ -130,29 +130,6 @@ const BlockedStrip: FC<BlockedStripProps> = ({ task, allTasks, onUnblock }) => {
 }
 
 // ============================================
-// SUBTASK PROGRESS BAR (for active cards)
-// ============================================
-
-const SubtaskProgressBar: FC<{ completed: number; total: number }> = ({ completed, total }) => {
-  const pct = total > 0 ? (completed / total) * 100 : 0
-  const isComplete = completed === total && total > 0
-
-  return (
-    <div className="subtask-progress-bar-wrapper">
-      <div className="subtask-progress-bar">
-        <div
-          className={`subtask-progress-fill ${isComplete ? 'complete' : ''}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <span className={`subtask-progress-text ${isComplete ? 'complete' : ''}`}>
-        {completed}/{total}
-      </span>
-    </div>
-  )
-}
-
-// ============================================
 // TASK CARD
 // ============================================
 
@@ -212,14 +189,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   const completedMilestones = task.milestones.filter(st => st.completed).length
   const isFilteredOut = activeFilter !== null && !task.tags.includes(activeFilter)
   const isActive = variant === 'active'
-
-  // The meta row / footer hold only hover-revealed controls unless the task
-  // actually has something to show. Collapse them when it doesn't, so a bare
-  // card is just its title instead of a title plus a blank strip.
-  const hasRestingMeta =
-    hasMilestones || daysSinceCreation > 3 || !!task.dueDate || task.tags.length > 0
-  const hasRestingFooter =
-    daysSinceCreation > 3 || !!task.recurrence || !!task.dueDate || task.tags.length > 0
+  const showMeta = expanded || task.tags.length > 0 || !!task.dueDate || (isActive && !!task.recurrence)
 
   // Sync values when task changes
   useEffect(() => {
@@ -441,6 +411,36 @@ export const TaskCard: FC<TaskCardProps> = memo(({
     </span>
   )
 
+  const titleRow = (
+    <div className="task-title-row">
+      <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={isActive ? 18 : 14} />
+      <TaskTypeIcon task={task} />
+      {isEditingTitle ? (
+        <input
+          ref={titleInputRef}
+          aria-label="Task title"
+          className="task-title-input"
+          value={titleValue}
+          onChange={e => setTitleValue(e.target.value)}
+          onBlur={handleTitleBlur}
+          onKeyDown={handleTitleKeyDown}
+          onClick={e => e.stopPropagation()}
+        />
+      ) : (
+        <span className="task-title" onDoubleClick={handleEditTitle}>
+          {task.title}
+        </span>
+      )}
+      {dragHandle}
+      {hasMilestones && <ProgressChip completed={completedMilestones} total={task.milestones.length} />}
+      {daysSinceCreation > 3 && (
+        <span className="age-badge" title={`${daysSinceCreation} days old`}>{formatAge(daysSinceCreation)}</span>
+      )}
+      <PriorityPill priority={task.priority} onChange={handlePriorityChange} />
+      <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
+    </div>
+  )
+
   // Build class names
   const classNames = [
     'task-card',
@@ -454,7 +454,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
     .join(' ')
 
   // ============================================
-  // ACTIVE CARD (Doing / Blocked zone)
+  // ACTIVE CARD (In Progress)
   // ============================================
   if (isActive) {
     return (
@@ -467,30 +467,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
         onClick={handleCardClick}
         onPointerDown={event => listeners?.onPointerDown(event)}
       >
-        <div className="task-header">
-          <div className="task-title-row">
-            <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={18} />
-            <TaskTypeIcon task={task} />
-            {isEditingTitle ? (
-              <input
-                ref={titleInputRef}
-                aria-label="Task title"
-                className="task-title-input"
-                value={titleValue}
-                onChange={e => setTitleValue(e.target.value)}
-                onBlur={handleTitleBlur}
-                onKeyDown={handleTitleKeyDown}
-                onClick={e => e.stopPropagation()}
-              />
-            ) : (
-              <span className="task-title" onDoubleClick={handleEditTitle}>
-                {task.title}
-              </span>
-            )}
-            {dragHandle}
-            <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
-          </div>
-        </div>
+        <div className="task-header">{titleRow}</div>
 
         <MilestonesSection
           milestones={task.milestones}
@@ -505,23 +482,15 @@ export const TaskCard: FC<TaskCardProps> = memo(({
           variant="active"
         />
 
-        {/* Progress bar */}
-        {hasMilestones && (
-          <SubtaskProgressBar completed={completedMilestones} total={task.milestones.length} />
-        )}
-
-        {/* Meta row: priority, tags, actions */}
-        <div className={`task-footer ${hasRestingFooter ? '' : 'row-empty'}`}>
-          <div className="task-footer-left">
-            <PriorityPill priority={task.priority} onChange={handlePriorityChange} />
-            <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
-            {daysSinceCreation > 3 && (
-              <span className="age-badge" title={`${daysSinceCreation} days old`}>{formatAge(daysSinceCreation)}</span>
-            )}
-            {task.recurrence && <RecurringBadge recurrence={task.recurrence} />}
-            <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
+        {showMeta && (
+          <div className="task-footer">
+            <div className="task-footer-left">
+              <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
+              {task.recurrence && <RecurringBadge recurrence={task.recurrence} />}
+              <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
+            </div>
           </div>
-        </div>
+        )}
 
         {expanded && renderExpandedContent()}
       </div>
@@ -529,7 +498,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
   }
 
   // ============================================
-  // COMPACT CARD (Todo / Inbox sidebar)
+  // COMPACT CARD (Up Next, Blocked, Inbox)
   // ============================================
   const showBlockedStrip = task.columnId === 'blocked' && task.blockedBy
 
@@ -551,39 +520,13 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       )}
 
       <div className="task-header">
-        <div className="task-title-row">
-          <StatusCircle columnId={task.columnId} onChange={handleStatusChange} size={14} />
-          <TaskTypeIcon task={task} />
-          {isEditingTitle ? (
-            <input
-              ref={titleInputRef}
-              aria-label="Task title"
-              className="task-title-input"
-              value={titleValue}
-              onChange={e => setTitleValue(e.target.value)}
-              onBlur={handleTitleBlur}
-              onKeyDown={handleTitleKeyDown}
-              onClick={e => e.stopPropagation()}
-            />
-          ) : (
-            <span className="task-title" onDoubleClick={handleEditTitle}>
-              {task.title}
-            </span>
-          )}
-          {dragHandle}
-          <ExpandToggle expanded={expanded} onToggle={handleExpandToggle} />
-        </div>
-        <div className={`task-meta ${hasRestingMeta ? '' : 'row-empty'}`}>
-          <PriorityPill priority={task.priority} onChange={handlePriorityChange} />
-          {hasMilestones && (
-            <ProgressChip completed={completedMilestones} total={task.milestones.length} />
-          )}
-          {daysSinceCreation > 3 && (
-            <span className="age-badge" title={`${daysSinceCreation} days old`}>{formatAge(daysSinceCreation)}</span>
-          )}
-          <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
-          <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
-        </div>
+        {titleRow}
+        {showMeta && (
+          <div className="task-meta">
+            <DueDateBadge dueDate={task.dueDate} onChange={handleDueDateChange} />
+            <TagEditor tags={task.tags} availableTags={availableTags} onChange={handleTagsChange} />
+          </div>
+        )}
       </div>
 
       {/* Expanded content for compact cards too */}

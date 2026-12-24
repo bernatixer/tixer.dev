@@ -23,7 +23,7 @@ interface CellProps {
 }
 
 const CheckIcon: FC = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <polyline points="4 12 10 18 20 6" />
   </svg>
 )
@@ -122,6 +122,10 @@ const Cell: FC<CellProps> = ({ goal, onEdit }) => {
         onPointerLeave={cancelPress}
         onPointerCancel={cancelPress}
         onPointerUp={stopHold}
+        onTouchEnd={event => {
+          // A long press can send the release click to the newly opened dialog.
+          if (skipClick.current && event.cancelable) event.preventDefault()
+        }}
         onClick={event => {
           if (event.detail && skipClick.current) return
           update.mutate({ ...goal, progress: complete ? 0 : Math.min(goal.target, goal.progress + 1) })
@@ -193,50 +197,43 @@ export const WeeklyGoals: FC<{ enabled: boolean }> = ({ enabled }) => {
   return (
     <section className={`weekly-goals ${collapsed ? 'weekly-goals--collapsed' : ''}`}>
       <header className="weekly-goals__header">
-        <div className="weekly-goals__title-block">
-          <button
-            type="button"
-            className="weekly-goals__collapse"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Expand weekly goals' : 'Collapse weekly goals'}
+        <button
+          type="button"
+          className="weekly-goals__collapse"
+          onClick={() => setCollapsed((c) => !c)}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand weekly goals' : 'Collapse weekly goals'}
+        >
+          <svg
+            width="10"
+            height="10"
+            viewBox="0 0 10 10"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
           >
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 10 10"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{
-                transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
-                transition: 'transform 0.2s ease',
-              }}
-            >
-              <polyline points="2 3.5 5 6.5 8 3.5" />
-            </svg>
-          </button>
-          <span className="weekly-goals__label">THIS WEEK</span>
-          {weekStart && (
-            <span className="weekly-goals__range">{formatWeekRange(weekStart)}</span>
-          )}
-          {allComplete && (
-            <span className="weekly-goals__trophy">
-              <TrophyIcon />
-              <span>WEEK CLEARED</span>
-            </span>
-          )}
-        </div>
+            <polyline points="2 3.5 5 6.5 8 3.5" />
+          </svg>
+        </button>
+        <span className="weekly-goals__label">THIS WEEK</span>
         {data && (
-          <div className="weekly-goals__meta">
-            <span className={`weekly-goals__tally ${allComplete ? 'weekly-goals__tally--won' : ''}`}>
-              <span className="weekly-goals__tally-num">{completed}</span>
-              <span className="weekly-goals__tally-divider">/</span>
-              <span className="weekly-goals__tally-den">{total}</span>
-            </span>
-          </div>
+          <span className={`weekly-goals__tally ${allComplete ? 'weekly-goals__tally--won' : ''}`}>
+            <span className="weekly-goals__tally-num">{completed}</span>
+            <span className="weekly-goals__tally-divider">/</span>
+            <span className="weekly-goals__tally-den">{total}</span>
+          </span>
+        )}
+        {weekStart && (
+          <span className="weekly-goals__range">{formatWeekRange(weekStart)}</span>
+        )}
+        {allComplete && (
+          <span className="weekly-goals__trophy">
+            <TrophyIcon />
+            <span>WEEK CLEARED</span>
+          </span>
         )}
       </header>
 
@@ -247,7 +244,7 @@ export const WeeklyGoals: FC<{ enabled: boolean }> = ({ enabled }) => {
       )}
       {!collapsed && isLoading && <div className="weekly-goals__loading" role="status">Loading goals…</div>}
       {!collapsed && data && (
-        <div className={`weekly-goals__grid ${allComplete ? 'weekly-goals__grid--won' : ''}`}>
+        <div className="weekly-goals__grid">
           {goals.map((goal) => (
             <Cell
               key={goal.id}

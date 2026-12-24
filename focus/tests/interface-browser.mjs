@@ -25,6 +25,13 @@ try {
       return route.fulfill({ json: [{
         id: 'walk', title: 'Go for a walk', priority: 'medium', columnId: 'todo', order: 0,
         tags: [], milestones: [], taskType: 'task', createdAt: new Date().toISOString(),
+      }, {
+        id: 'course', title: 'Course', priority: 'high', columnId: 'doing', order: 0,
+        tags: [], taskType: 'task', createdAt: new Date().toISOString(),
+        milestones: [
+          { id: 'part1', text: 'Part 1', completed: true },
+          { id: 'part2', text: 'Part 2', completed: false },
+        ],
       }] })
     }
     if (path === '/api/weekly-goals/swim' && request.method() === 'PUT') goalWrites++
@@ -91,6 +98,18 @@ try {
   await card.hover()
   assert.equal(await inset(), resting)
 
+  const course = page.locator('[data-task-id="course"]')
+  assert.equal(await course.locator('input[type="checkbox"]:visible').count(), 2)
+  assert.equal(await course.locator('.task-title-row .progress-chip').textContent(), '1/2')
+  await course.getByRole('button', { name: 'Status: In Progress' }).tap()
+  await course.getByRole('button', { name: 'Blocked' }).waitFor()
+  await page.keyboard.press('Escape')
+  await card.getByRole('button', { name: 'Show details' }).tap()
+  await card.getByRole('button', { name: 'Priority: Medium' }).tap()
+  await card.getByRole('button', { name: 'Urgent' }).waitFor()
+  await page.keyboard.press('Escape')
+  await card.getByRole('button', { name: 'Hide details' }).tap()
+
   await page.locator('.btn-new-task').click()
   const title = page.getByLabel('Task title')
   await title.fill('Schedule a swim')
@@ -108,7 +127,7 @@ try {
   await button('Create').click()
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
   assert.equal(taskWrites, 2)
-  console.log('Task and goal retries, rollback, mobile calendar and keyboard controls passed.')
+  console.log('Task and goal retries, rollback, milestones, task menus, mobile calendar and keyboard controls passed.')
 } finally {
   await browser.close()
 }
