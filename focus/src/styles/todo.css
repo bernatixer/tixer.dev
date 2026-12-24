@@ -545,26 +545,20 @@ body.filtering .task-card.filtered-out {
    INLINE MILESTONES (active cards)
    ============================================ */
 
-/* Left gutter before a milestone's text: item padding + checkbox + gap,
-   plus the grip when the list is long enough to reorder. The add-milestone
-   input pads by the same amount so its placeholder lines up with them. */
 .active-milestones {
-    --ms-indent: 28px;
+    --ms-gap: 8px;
+    --ms-inset: 6px;
     margin-top: 10px;
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
 
-.active-milestones:has(.milestone-grip) {
-    --ms-indent: 44px;
-}
-
 .milestone-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 6px;
+    gap: var(--ms-gap);
+    padding: 4px var(--ms-inset);
     cursor: pointer;
     border-radius: 3px;
     transition: background 0.1s;
@@ -624,9 +618,48 @@ body.filtering .task-card.filtered-out {
     margin-top: 2px;
 }
 
+.active-milestones,
+.subtasks-container {
+    --ms-box-size: 14px;
+    --ms-grip-width: 8px;
+    --ms-box-left: var(--ms-inset);
+}
+
+:is(.active-milestones, .subtasks-container):has(.milestone-grip) {
+    --ms-box-left: calc(var(--ms-inset) + var(--ms-grip-width) + var(--ms-gap));
+}
+
+.milestone-add,
+.add-subtask-section {
+    position: relative;
+}
+
+/* The input's padding extends under the marker so clicking it focuses the field. */
+.milestone-add::before,
+.add-subtask-section::before {
+    content: '+';
+    pointer-events: none;
+    position: absolute;
+    left: var(--ms-box-left);
+    top: 50%;
+    transform: translateY(-50%);
+    box-sizing: border-box;
+    width: var(--ms-box-size);
+    height: var(--ms-box-size);
+    border: 1px dashed currentColor;
+    border-radius: 2px;
+    text-align: center;
+    font: 0.8rem/1 var(--font-mono, 'JetBrains Mono', monospace);
+    color: var(--text-secondary);
+}
+
+:is(.milestone-add, .add-subtask-section):focus-within::before {
+    color: var(--acid);
+}
+
 /* Keep Up Next in place when the add field appears. */
 @media (hover: hover) {
-    .task-card[data-task-id]:not(:hover, :focus-within, .expanded) .milestone-add-input::placeholder {
+    .task-card[data-task-id]:not(:hover, :focus-within, .expanded) .milestone-add:has(:placeholder-shown) {
         opacity: 0;
     }
 }
@@ -641,7 +674,7 @@ body.filtering .task-card.filtered-out {
 .milestone-grip {
     font-size: 0.6rem;
     line-height: 1;
-    width: 8px;
+    width: var(--ms-grip-width);
     text-align: center;
     color: var(--bone);
     opacity: 0;
@@ -687,10 +720,9 @@ body.filtering .task-card.filtered-out {
     color: inherit;
 }
 
-.milestone-add-input {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 4px 0 4px var(--ms-indent, 0);
+.milestone-add-input,
+.add-subtask-input {
+    padding: 4px 0 4px calc(var(--ms-box-left) + var(--ms-box-size) + var(--ms-gap));
     background: transparent;
     border: none;
     color: var(--bone);
@@ -701,17 +733,24 @@ body.filtering .task-card.filtered-out {
     transition: color 0.15s;
 }
 
-.milestone-add-input:focus {
+.milestone-add-input {
+    width: 100%;
+}
+
+.milestone-add-input:focus,
+.add-subtask-input:focus {
     font-style: normal;
 }
 
-.milestone-add-input::placeholder {
+.milestone-add-input::placeholder,
+.add-subtask-input::placeholder {
     color: var(--bone);
     opacity: 0.4;
     font-style: italic;
 }
 
-.milestone-add-input:focus::placeholder {
+.milestone-add-input:focus::placeholder,
+.add-subtask-input:focus::placeholder {
     opacity: 0.25;
 }
 
@@ -1289,18 +1328,15 @@ body.filtering .task-card.filtered-out {
 
 /* Subtasks */
 .subtasks-container {
-    --ms-indent: 24px;
+    --ms-gap: 10px;
+    --ms-inset: 0px;
     overflow: visible;
-}
-
-.subtasks-container:has(.milestone-grip) {
-    --ms-indent: 42px;
 }
 
 .subtask-item {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--ms-gap);
     padding: 6px 0;
     cursor: pointer;
     transition: opacity 0.2s ease;
@@ -1321,8 +1357,8 @@ body.filtering .task-card.filtered-out {
 .subtask-checkbox {
     appearance: none;
     -webkit-appearance: none;
-    width: 14px;
-    height: 14px;
+    width: var(--ms-box-size);
+    height: var(--ms-box-size);
     border: 1px solid rgba(var(--white-rgb), 0.3);
     border-radius: 2px;
     background: transparent;
@@ -1377,29 +1413,6 @@ body.filtering .task-card.filtered-out {
 .add-subtask-input {
     flex: 1;
     min-width: 0;
-    padding: 4px 0 4px var(--ms-indent, 0);
-    background: transparent;
-    border: none;
-    color: var(--bone);
-    font-family: inherit;
-    font-style: italic;
-    font-size: 0.78rem;
-    outline: none;
-    transition: color 0.15s;
-}
-
-.add-subtask-input:focus {
-    font-style: normal;
-}
-
-.add-subtask-input::placeholder {
-    color: var(--bone);
-    opacity: 0.4;
-    font-style: italic;
-}
-
-.add-subtask-input:focus::placeholder {
-    opacity: 0.25;
 }
 
 .add-subtask-btn {
@@ -2360,8 +2373,7 @@ body:has(.new-task-overlay[open]) {
     }
     .new-task-description-trigger,
     .new-task-description-input,
-    .new-task-url-input,
-    .new-task-milestones {
+    .new-task-url-input {
         margin-left: 0;
         width: 100%;
     }
@@ -2448,23 +2460,6 @@ body:has(.new-task-overlay[open]) {
    (30px minus the item's 6px padding) */
 .new-task-milestones {
     margin: 4px 0 0 24px;
-}
-
-.new-task-milestones .milestone-add {
-    position: relative;
-}
-
-.new-task-milestones .milestone-add::before {
-    content: '+';
-    position: absolute;
-    left: calc(var(--ms-indent) - 22px);
-    width: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    text-align: center;
-    color: var(--bone);
-    opacity: 0.4;
-    pointer-events: none;
 }
 
 .new-task-milestones .active-milestones {
