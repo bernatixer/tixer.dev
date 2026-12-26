@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, CalendarDays, Clock3, Coffee, ExternalLink, NotebookPen, Landmark, MapPin, Mountain, Pencil, Plane, Shapes, TrainFront, Trash2 } from 'lucide-react'
+import { ArrowRight, Bus, CalendarDays, CarFront, Clock3, Coffee, ExternalLink, NotebookPen, Landmark, MapPin, Mountain, Pencil, Plane, Shapes, Ship, TrainFront, Trash2 } from 'lucide-react'
 import { clock, conflict, dateAt, format, lengthOf, locationLink, markerMinutes, parseTime, uid, withEvent, type Activity, type Trip } from './model'
 import { DayPicker } from './Calendar'
 import { Popover } from './Popover'
 
+export const vehicles = { flight: Plane, rail: TrainFront, road: CarFront, boat: Ship, bus: Bus }
 export const kinds = { Visit: Landmark, Travel: TrainFront, Flight: Plane, Food: Coffee, Outdoors: Mountain, Other: Shapes }
 
 export type ActivitySelection = {

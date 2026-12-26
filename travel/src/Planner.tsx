@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Backpack, CalendarDays, Check, Map as MapIcon, Pencil, Plus, TicketsPlane } from 'lucide-react'
+import { Backpack, CalendarDays, Check, Map as MapIcon, Pencil, Plus, Sun, TicketsPlane } from 'lucide-react'
+import { Today } from './Today'
+import { currentDay } from './agenda'
+import { PdfDownload } from './PdfDownload'
 import type { Target } from './map/route'
 import { TripDates } from './Calendar'
 import { Wizard } from './Wizard'
@@ -12,7 +15,20 @@ import { canFit, lengthOf, range, type Trip } from './model'
 import { message } from './cloud'
 
 const TripMap = lazy(() => import('./map/TripMap'))
-type View = 'itinerary' | 'map' | 'packing'
+type View = 'itinerary' | 'today' | 'map' | 'packing'
+
+const compact = '(max-width: 650px) and (min-height: 481px)'
+
+function usePhoneDock() {
+  const [phone, setPhone] = useState(() => matchMedia(compact).matches)
+  useEffect(() => {
+    const query = matchMedia(compact)
+    const resize = () => setPhone(query.matches)
+    query.addEventListener('change', resize)
+    return () => query.removeEventListener('change', resize)
+  }, [])
+  return phone
+}
 
 type Props = {
   trips: Trip[]
@@ -71,18 +87,24 @@ export function Planner({ trips, active, save, create: add, remove, select, mode
   function toggle(type: Panel['type'], anchor: HTMLElement) {
     setPanel(current => current?.anchor === anchor && current.type === type ? undefined : { type, anchor })
   }
-  const [view, setView] = useState<View>(() => new URLSearchParams(location.search).get('view') === 'map' ? 'map' : 'itinerary')
+  const trip = trips.find(t => t.id === active) ?? trips[0]
+  const phone = usePhoneDock()
+  const [view, setView] = useState<View>(() => {
+    const requested = new URLSearchParams(location.search).get('view')
+    if (requested === 'map' || requested === 'today') return requested
+    return phone && trip && currentDay(trip, new Date()) ? 'today' : 'itinerary'
+  })
   const [target, setTarget] = useState<Target>()
   function navigateTo(next: View, stop?: Target) {
     setPanel(undefined)
     setTarget(stop)
     setView(next)
     const url = new URL(location.href)
-    if (next === 'map') url.searchParams.set('view', 'map')
+    if (next === 'map' || next === 'today') url.searchParams.set('view', next)
     else url.searchParams.delete('view')
+    if (next !== 'today' || view !== 'today') url.searchParams.delete('day')
     history.replaceState(history.state, '', url)
   }
-  const trip = trips.find(t => t.id === active) ?? trips[0]
   useEffect(() => {
     document.title = creating ? 'New trip · Trip' : trip ? trip.title + ' · Trip' : 'Trip · Travel planner'
   }, [creating, trip?.title])
@@ -125,11 +147,13 @@ export function Planner({ trips, active, save, create: add, remove, select, mode
     <main className="planner" hidden={creating}>
       <img className="backdrop" src={'/' + trip.cover + '.jpg'} alt="" />
       {warning}
-      <Dock theme="light" position="left" baseItemSize={54} magnification={94} showBadges={false}
+      <Dock theme="light" position={phone ? 'bottom' : 'left'} baseItemSize={phone ? 46 : 54}
+        panelHeight={phone ? 60 : 68} gap={phone ? 7 : 10} magnification={phone ? 46 : 94} showBadges={false}
         spring={{ mass: 0.1, stiffness: 420, damping: 20 }}
         items={[
           { label: 'My trips', icon: <TicketsPlane />, onClick: anchor => toggle('list', anchor) },
           { label: 'Itinerary', icon: <CalendarDays />, active: view === 'itinerary', onClick: () => navigateTo('itinerary') },
+          { label: 'Today', icon: <Sun />, active: view === 'today', onClick: () => navigateTo('today') },
           { label: 'Map', icon: <MapIcon />, active: view === 'map', onClick: () => navigateTo('map') },
           { label: 'Packing list', icon: <Backpack />, active: view === 'packing', onClick: () => navigateTo('packing') },
           ...(view === 'map' ? [] : [{ separator: true },
@@ -139,17 +163,21 @@ export function Planner({ trips, active, save, create: add, remove, select, mode
         <div className="trip-info">
           <div className="trip-heading">
             <h1 title={trip.title}>{trip.title}</h1>
-            {view !== 'map' && <button type="button" className="icon" aria-label="Edit trip" title="Edit trip" onClick={e => toggle('edit', e.currentTarget)}>
+            {view !== 'map' && view !== 'today' && <button type="button" className="icon" aria-label="Edit trip" title="Edit trip" onClick={e => toggle('edit', e.currentTarget)}>
               <Pencil />
             </button>}
           </div>
           <span className="trip-dates">{range(trip.start, trip.end)}</span>
         </div>
-        {view !== 'map' && tools}
+        {view !== 'map' && <div className="trip-tools">
+          {view !== 'packing' && <PdfDownload key={trip.id} trip={trip} />}
+          {tools}
+        </div>}
       </header>
       {view === 'map' ? <Suspense fallback={<section className="problem">Opening map…</section>}>
         <TripMap key={trip.id} trip={trip} reveal={stop => navigateTo('itinerary', stop)} />
-      </Suspense> : view === 'packing' ? <Packing key={trip.id} trip={trip} save={save} /> :
+      </Suspense> : view === 'today' ? <Today key={trip.id} trip={trip} reveal={stop => navigateTo('itinerary', stop)} /> :
+        view === 'packing' ? <Packing key={trip.id} trip={trip} save={save} /> :
         <Itinerary key={trip.id} trip={trip} save={save} target={target} />}
       {panel?.type === 'edit' && <Settings anchor={panel.anchor} trip={trip} save={save} close={close} remove={remove} mode={mode} />}
       {panel?.type === 'list' && <Popover anchor={panel.anchor} title="My trips" close={close}>

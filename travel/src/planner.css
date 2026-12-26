@@ -354,3 +354,17 @@ progress::-webkit-progress-value { background: var(--accent); }
   box-shadow: var(--float);
   pointer-events: none;
 }
+
+.trip-tools { display: flex; flex: none; align-items: center; gap: 8px; }
+.pdf-panel strong { font-size: .9rem; font-weight: 550; overflow-wrap: anywhere; }
+.pdf-panel p { font-size: .87rem; }
+.pdf-panel .primary { min-height: 44px; margin-top: 3px; }
+@media (max-width: 650px) and (min-height: 481px) {
+  .planner {
+    --rail: 0px;
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  .planner .dock--bottom { bottom: calc(11px + env(safe-area-inset-bottom)); }
+  .planner .trip-dates { flex: 0 1 auto; }
+  .planner .cloud-button.pdf-button { padding-inline: 11px; gap: 5px; }
+}

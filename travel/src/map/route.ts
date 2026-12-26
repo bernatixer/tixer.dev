@@ -1,7 +1,7 @@
 import { clock, dateAt, dayLabel, lengthOf, stayDetails, type Activity, type Place, type Trip } from '../model.ts'
 import { cityPoint, readLocation, type Index, type LngLat, type Point } from './locations.ts'
+import { modeFor, type Mode } from '../transport.ts'
 
-export type Mode = 'rail' | 'flight' | 'road' | 'boat' | 'bus'
 export type Target = { day: number; id: string }
 export type Stop = Target & {
   kind: Activity['kind'] | 'City' | 'Stay'
@@ -14,14 +14,6 @@ export type Stop = Target & {
   route?: { nodes: Point[]; track?: LngLat[] }
 }
 export type MapDay = { index: number; date: string; city: string; base?: Point; stops: Stop[] }
-
-function modeFor(event: Activity): Mode {
-  if (event.kind === 'Flight' || event.flightCode) return 'flight'
-  if (/\b(train|rail|metro|tren|express|railway|tram)\b|🚆|🚄|🚂|🚇/iu.test(event.title)) return 'rail'
-  if (/\b(ferry|boat|ship|cruise|barco)\b|⛴|🚢/iu.test(event.title)) return 'boat'
-  if (/\b(bus|coach|autobus)\b|🚌/iu.test(event.title)) return 'bus'
-  return 'road'
-}
 
 function locate(index: Index, place: Place | undefined, field: string | undefined, label: string, flight = false) {
   const value = field && readLocation(field)

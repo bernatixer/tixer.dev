@@ -24,9 +24,21 @@ Open [localhost:3002](http://localhost:3002/). Enter a destination to start a tr
 - Click the stay row to add a name or paste a booking or map link. You can record the cost in any currency, check **Paid**, and keep a booking ID in the notes.
 - In **Packing list**, type in the empty row and press Enter to add another item. Use the pencil to rename, move or delete an item.
 - Use **My trips** to switch trips. Changing a start date shifts the plan by the same number of days.
-- To navigate the Dock with a keyboard, use Tab to reach it, then the up and down arrows to move between buttons. Home and End jump to the first and last buttons. Press Enter to select one.
+- Use Tab to reach the Dock. Move with the up and down arrows, or left and right when the Dock sits at the bottom of the screen. Home and End jump to the first and last buttons. Press Enter to select one.
 
 The app searches a local [GeoNames](https://www.geonames.org/) index and uses [SunCalc](https://github.com/mourner/suncalc) for sunrise and sunset at city coordinates. Local terrain can change when the sun becomes visible.
+
+## Today
+
+Select the sun in the Dock. During a trip, phones open **Today** by default. It uses the day's time zone to mark what's happening now and how long you have until the next activity. Without a location, it uses your device clock. Before or after a trip, it opens on day one.
+
+Pick a date to browse the trip. Tap an activity or stay to find it in the calendar. The pin opens the saved location, and the arrow beside a stay opens its link or searches for it on the map.
+
+## Take a copy offline
+
+Choose **PDF** from the itinerary or Today, then **Download PDF**. Trip creates the file on your device. The PDF includes local times, locations, activity descriptions, stay notes, booking links, prices and payment status. Anyone you share it with can see these details. The packing list stays in the app.
+
+The PDF works offline. Opening a link may require a connection. Download a new copy after you change the trip.
 
 ## Map
 

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Map as GeoMap, LngLatBounds, type StyleSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Bus, CarFront, Maximize, Minus, Plane, Plus, Ship, TrainFront, BedDouble, MapPin } from 'lucide-react'
-import { kinds } from '../ActivityPanel'
+import { Maximize, Minus, Plus, BedDouble, MapPin } from 'lucide-react'
+import { kinds, vehicles } from '../ActivityPanel'
 import type { LngLat, Point } from './locations'
 import { caption, points, unwrap, type MapDay, type Stop } from './route'
 
-const vehicles = { flight: Plane, rail: TrainFront, road: CarFront, boat: Ship, bus: Bus }
 export function icon(stop: Stop) {
   return stop.mode ? vehicles[stop.mode] : stop.kind === 'Stay' ? BedDouble : stop.kind === 'City' ? MapPin : kinds[stop.kind]
 }
