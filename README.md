@@ -1,12 +1,13 @@
 # tixer.dev
 
-Personal site at `tixer.dev` and the **Focus** task app at `focus.tixer.dev`. One repo, three deployable pieces, two hosting providers.
+This repo contains the personal site at `tixer.dev`, the **Focus** task app and its API, and the **Trip** travel planner.
 
 ## Repository layout
 
 ```
 web/        Landing page    → tixer.dev          (GitHub Pages, serves /docs)
 focus/      Focus app       → focus.tixer.dev    (Cloudflare Pages)
+travel/     Trip planner    → trip.tixer.dev     (Cloudflare Pages)
 worker/     API + D1        → /api/*             (Cloudflare Workers)
 docs/       Built output of web/ — committed; what GitHub Pages serves
 ```
@@ -29,7 +30,7 @@ This duplication is **intentional** — both apps stay independently deployable 
 
 ## Tech stack
 
-- **React 18 + Vite** for both `web/` and `focus/`
+- **React 18 + Vite** for `web/`, `focus/` and `travel/`
 - **Cloudflare Workers + Hono + D1** for the API
 - **Clerk** for auth (in Focus only; landing page is anonymous)
 - **z.ai / GLM-4.5-flash** for the AI standup composer
@@ -50,7 +51,7 @@ Other Focus features: tag editor, AI standup composer in the Done panel, milesto
 
 ## Development
 
-Each app runs independently. Open three terminals if you need all of them.
+Each app runs independently.
 
 ```bash
 # Landing page — http://localhost:3000
@@ -58,6 +59,9 @@ cd web && pnpm install && pnpm dev
 
 # Focus app — http://localhost:3000
 cd focus && pnpm install && pnpm dev
+
+# Trip planner — http://localhost:3002
+cd travel && pnpm install && pnpm dev
 
 # Worker API — http://localhost:5555
 cd worker && pnpm install && pnpm dev
@@ -107,6 +111,7 @@ This repo has **no incremental migrations system** — `schema.sql` is the singl
 |---|---|---|
 | `worker/**` push to `main` | auto | `.github/workflows/deploy-worker.yml` |
 | `focus/**` push to `main` | auto | `.github/workflows/deploy-focus.yml` |
+| `travel/**` push to `main` | auto | [Deploy Trip](.github/workflows/deploy-trip.yml) |
 | `web/**` change | **manual** — build locally, commit `docs/` | (no CI) |
 
 ### Worker deploy flow
@@ -116,6 +121,10 @@ This repo has **no incremental migrations system** — `schema.sql` is the singl
 ### Focus deploy flow
 
 `pnpm build` (with Vite + the production `VITE_*` env from GitHub secrets) → `wrangler pages deploy` to the `focus-tixer-dev` Cloudflare Pages project.
+
+### Trip deploy flow
+
+GitHub Actions runs the tests and publishes `travel/dist/` to the `trip-tixer-dev` Cloudflare Pages project. Trip stores itineraries in the browser. See [Trip setup and DNS](travel/README.md#deploy-to-cloudflare-pages).
 
 ### Landing page deploy
 

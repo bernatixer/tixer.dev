@@ -1,0 +1,47 @@
+# Trip
+
+Trip is a local travel planner for `trip.tixer.dev`. Run these commands from `travel/` with Node 24 and pnpm.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Open [localhost:3002](http://localhost:3002/). Enter a destination to start a trip, or click the Sri Lanka postcard to explore the sample itinerary. You can also tear off the stub. If you skip the sample during setup, you can open it later from **My trips**.
+
+## Planning a trip
+
+- Choose a destination and dates. Trip uses the destination as the trip name unless you change it.
+- Click **+** in the Dock or **New trip** in **My trips** to open `/new`. **Cancel** or the browser’s Back button takes you back to your current trip.
+- Scroll sideways through the calendar. The clock in the top-left corner switches between daytime and 24 hours.
+- Click the pencil beside the trip name to rename it or change the dates.
+- Click a city above a day to set its location. Country searches start with the capital. If a location is missing, choose a nearby city for daylight estimates.
+- Click a free time slot to add an activity. On desktop you can also drag across empty hours to select a time range.
+- Drag an activity to change its day or time in 15-minute steps. Hold it near the edge to scroll. Press Escape to cancel. A conflicting drop leaves your plans unchanged.
+- Select an activity to see its details. Use the pencil to edit it. The calendar limits day selection to your trip dates. Type times as `15:30` or `1530`, or press the up and down arrows for 15-minute steps. Split overnight activities at midnight.
+- Add a place or street address to search for it in Google Maps near that day's city. Paste a map link to open it directly.
+- Choose **Flight** to save an optional flight code. The app stores it locally and does not check live flight status.
+- Click the stay row to add a name or paste a booking or map link. You can record the cost in any currency, check **Paid**, and keep a booking ID in the notes.
+- In **Packing list**, type in the empty row and press Enter to add another item. Use the pencil to rename, move or delete an item.
+- Use **My trips** to switch trips. Changing a start date shifts the plan by the same number of days.
+- To navigate the Dock with a keyboard, use Tab to reach it, then the up and down arrows to move between buttons. Home and End jump to the first and last buttons. Press Enter to select one.
+
+Trips live in this browser’s local storage under `roam.trips.v1`. Clearing site data removes them. Each site has separate storage, so trips you create on localhost or the Pages URL stay there. There’s no account, server sync or sharing. The app searches a local [GeoNames](https://www.geonames.org/) index and uses [SunCalc](https://github.com/mourner/suncalc) for sunrise and sunset at city coordinates. Local terrain can change when the sun becomes visible.
+
+## Deploy to Cloudflare Pages
+
+[Deploy Trip](../.github/workflows/deploy-trip.yml) runs when changes to `travel/` or the workflow reach `main`. You can also run it from GitHub Actions on `main`. It tests the app, builds it with Node 24 and pnpm 11.24.0, then uploads only `dist/`. The deploy step uses the existing `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets. Trip needs no runtime secrets or database.
+
+On the first deployment, the script creates the `trip-tixer-dev` Pages project and registers `trip.tixer.dev` as a [custom domain](https://developers.cloudflare.com/pages/configuration/custom-domains/). In the DNS settings for `tixer.dev`, add a CNAME for `trip` pointing to the Pages hostname printed in the deployment log. Leave the wildcard and other records unchanged.
+
+Once Cloudflare marks the domain active, open [Trip](https://trip.tixer.dev/), create a trip, then reload [the new trip page](https://trip.tixer.dev/new). Cancel should return to your saved itinerary. Pages serves `index.html` for `/new` through its [single-page app fallback](https://developers.cloudflare.com/pages/configuration/serving-pages/).
+
+## Development
+
+`pnpm test` runs the model tests. `pnpm build` type-checks and builds the app into `dist/`. To refresh the bundled place data from GeoNames, run `python3 scripts/places.py`. The [data notice](public/NOTICE.txt) covers the source and changes.
+
+Trip uses the [React Bits Dock](https://reactbits.dev/components/dock?position=left&magnification=94&baseItemSize=54&feel=snappy&showBadges=false) for navigation. The buttons stay at their resting size on touchscreens. On short screens, the Dock limits magnification to keep every button in view.
+
+The setup page uses [Split Flap Text](https://reactbits.dev/text-animations/split-flap-text) to preview the trip name and the paper plane from [Fold Send](https://reactbits.dev/micro/fold-send) for the buttons. The plane uses CSS for its fold so the form can submit immediately.
+
+Other [React Bits](https://reactbits.dev/) components in `src/bits/` include Stepper, Spotlight Card, Click Spark and [Tear Ticket](https://reactbits.dev/micro/tear-ticket). See the [license](src/bits/LICENSE.md). The fonts and cover illustrations are local. See [cover prompts](ARTWORK.md).

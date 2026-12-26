@@ -1,0 +1,2 @@
+# The last field is empty for cities that aren't capitals.
+public/places.tsv linguist-generated=true whitespace=-blank-at-eol

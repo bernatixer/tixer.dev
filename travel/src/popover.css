@@ -1,0 +1,137 @@
+.popover {
+  position: fixed;
+  z-index: 20;
+  width: min(358px, 100vw - 24px);
+  padding: 14px 18px 17px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--rim);
+  border-radius: 18px;
+  background: var(--glass) #f7fbffa6;
+  color: var(--ink);
+  box-shadow: var(--float);
+  outline: none;
+  animation: pop .14s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(3px); } }
+.popover-head, .popover-head > div, .actions, .time-range, .place-label, .activity-details p, .category-tag {
+  display: flex;
+  align-items: center;
+}
+.popover-head { justify-content: space-between; gap: 8px; margin: -4px -8px 12px 0; }
+.popover-head > div { gap: 2px; }
+.popover .icon { color: var(--muted); border-radius: 50%; }
+.popover .icon svg { width: 17px; height: 17px; stroke-width: 2; }
+@media (hover: hover) { .popover .delete-activity:hover { color: var(--danger); background: #ffdee3; } }
+.popover h2 { font-size: 1.35rem; letter-spacing: -.035em; }
+.popover form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.popover form > small { margin-top: -6px; }
+.popover input:not([type=checkbox]), .popover select { min-height: 39px; padding: 7px 8px; }
+.popover :is(input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.popover form .pair { gap: 8px; }
+.popover .results { position: static; max-height: min(222px, 32dvh); overflow-y: auto; margin-top: 6px; box-shadow: none; }
+.popover .search-field input[role=combobox] { padding-left: 40px; }
+.popover .search-field svg { left: 12px; width: 18px; }
+.actions { margin-top: 6px; justify-content: flex-end; gap: 5px; }
+.popover .actions .remove { margin-right: auto; padding-inline: 3px; }
+.popover .actions button { min-height: 36px; font-size: .88rem; }
+.actions .primary { border-radius: 8px; }
+.popover .actions > small { margin-right: auto; font: 500 .76rem var(--body); }
+.popover > p + .actions { margin-top: 18px; }
+.day[aria-expanded=true], .stays button[aria-expanded=true] { background: var(--raised); }
+.event[aria-expanded=true] { box-shadow: 0 0 0 2px var(--stroke); }
+
+.activity-panel .popover-head, .activity-details .popover-head { margin-bottom: 5px; }
+.place-label { gap: 6px; font: 500 .72rem var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.place-label svg { width: 15px; }
+.activity-panel { width: min(384px, 100vw - 24px); }
+.activity-panel form, .stay-panel form { gap: 9px; }
+.stay-panel .stay-heading { gap: 10px; align-items: baseline; flex-wrap: wrap; row-gap: 2px; }
+.stay-panel input:not(:focus) { text-overflow: ellipsis; }
+.stay-payment { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+.stay-payment label { display: flex; align-items: center; cursor: pointer; padding: 0 5px; }
+.stay-payment input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.stay-panel .actions { margin-top: 2px; }
+.activity-panel .activity-title:not([type=checkbox]) {
+  font-size: 1.44rem;
+  font-weight: 520;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 2px 0 7px;
+  border-bottom: 2px solid var(--edge);
+}
+.activity-panel .activity-title:not([type=checkbox]):focus { outline: none; border-color: var(--accent); }
+.activity-title::placeholder { font-weight: 540; }
+.categories { display: flex; justify-content: space-between; gap: 2px; margin: 3px -4px 2px; }
+.categories button { font-size: .74rem; min-width: 14%; padding: 8px 5px; flex-direction: column; border-radius: 10px; gap: 4px; color: var(--muted); }
+.categories svg { width: 18px; height: 18px; stroke-width: 1.9; }
+.categories button[aria-pressed=true], .category-tag { background: var(--tint); color: var(--event-ink); }
+@media (hover:hover) { .categories button:hover { color: var(--event-ink); background: var(--tint); } }
+.category-tag { border-radius: 7px; padding: 5px 9px; gap: 6px; font-size: .79rem; }
+.category-tag svg { width: 15px; height: 15px; }
+.time-range, .activity-details p { gap: 9px; color: var(--ink); }
+.time-range svg, .date-button svg, .editor-field > svg, .activity-details p > svg { width: 17px; height: 17px; color: var(--muted); }
+.time-range { padding: 0 11px; }
+.time-range svg:nth-of-type(2) { width: 14px; }
+.time-range input:not([type=checkbox]) {
+  width: 76px;
+  padding: 6px 2px;
+  text-align: center;
+  font-size: .94rem;
+  font-variant-numeric: tabular-nums;
+}
+.time-range small { margin-left: auto; font-size: .8rem; font-weight: 520; white-space: nowrap; }
+.editor-field { position: relative; }
+.editor-field > svg { position: absolute; top: 12px; left: 12px; pointer-events: none; }
+.editor-field input:not([type=checkbox]), .editor-field textarea {
+  padding: 8px 11px 8px 37px;
+  font-size: .93rem;
+}
+.editor-field:has(a) input:not([type=checkbox]) { padding-right: 36px; }
+.editor-field a { position: absolute; right: 2px; top: 2px; width: 36px; height: 36px; display: grid; place-items: center; }
+.editor-field a svg { width: 16px; }
+.editor-field textarea { field-sizing: content; min-height: 66px; max-height: 164px; resize: none; }
+.editor-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.activity-panel .actions { margin-top: 2px; gap: 10px; }
+.activity-details a, .editor-field a { color: #174eae; }
+.activity-details a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; min-width: 0; }
+.activity-details a svg { width: 14px; height: 14px; vertical-align: -2px; margin-left: 6px; }
+.activity-details { width: min(316px, 100vw - 24px); }
+.activity-details h2 { font-size: 1.5rem; line-height: 1.12; margin: 8px 0 15px; }
+.activity-details p { margin-top: 8px; font-size: .92rem; }
+.activity-details .activity-notes { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 13px; align-items: flex-start; }
+.activity-notes span { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.activity-notes svg { margin-top: 2px; }
+@media (max-width: 520px) {
+  .popover { padding: 12px 14px 14px; }
+  .activity-panel form, .stay-panel form { gap: 7px; }
+  .editor-field input:not([type=checkbox]), .editor-field textarea, .time-range input:not([type=checkbox]) { font-size: 1rem; }
+  .time-range { gap: 6px; padding: 0 5px; }
+  .time-range input:not([type=checkbox]) { width: 65px; flex: none; }
+  .categories button { font-size: .68rem; padding: 6px 2px; }
+  .editor-field textarea { min-height: 58px; }
+}
+@media (max-width: 438px) {
+  .popover form .pair { gap: 5px; }
+  .categories button { font-size: .66rem; }
+}
+@media (max-width: 375px) {
+  .popover { padding: 10px 11px 12px; }
+  .category-tag { font-size: .74rem; padding-inline: 5px; gap: 3px; }
+  .activity-details .popover-head { gap: 3px; }
+  .time-range { padding: 0; gap: 4px; }
+}
+@media (max-width: 365px) {
+  .categories { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
+  .categories button { font-size: .74rem; }
+  .time-range svg:first-child { display: none; }
+  .time-range input:not([type=checkbox]) { width: 56px; }
+  .time-range small { font-size: .73rem; white-space: normal; }
+  .popover .dates .pair { grid-template-columns: 1fr; }
+  .editor-field input:not([type=checkbox]), .editor-field textarea { padding-left: 30px; }
+  .editor-field > svg { left: 7px; }
+}

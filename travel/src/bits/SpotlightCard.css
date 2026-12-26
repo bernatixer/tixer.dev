@@ -1,0 +1,25 @@
+.spotlight-card {
+    position: relative;
+    isolation: isolate;
+}
+
+.spotlight-card__light,
+.spotlight-card__edge {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(220px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%), var(--spotlight-color), transparent);
+}
+
+.spotlight-card__light { z-index: -1; }
+.spotlight-card__edge {
+    padding: 1px;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .spotlight-card:not(.dragging):hover > .spotlight-card__light { opacity: .115; }
+    .spotlight-card:not(.dragging):hover > .spotlight-card__edge { opacity: .85; }
+}

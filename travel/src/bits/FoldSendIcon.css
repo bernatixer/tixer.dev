@@ -1,0 +1,17 @@
+.fold-send-icon {
+  width: 21px;
+  height: 21px;
+  transition: transform 160ms ease-out;
+}
+button:focus-visible .fold-send-icon { --fold: fold-plane; transform: translate(2px, -1px) rotate(-17deg); }
+@media (hover: hover) {
+  button:enabled:hover .fold-send-icon { --fold: fold-plane; transform: translate(2px, -1px) rotate(-17deg); }
+}
+.fold-send-icon path { animation: var(--fold, none) 180ms ease-out forwards; }
+@keyframes fold-plane {
+  45% { d: var(--fold-middle); }
+  to { d: var(--fold-end); }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:is(:hover, :focus-visible) .fold-send-icon { transform: none; }
+}

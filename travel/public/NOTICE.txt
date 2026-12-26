@@ -1,0 +1,5 @@
+Place names, coordinates and time zones adapted from GeoNames
+https://www.geonames.org/  •  https://download.geonames.org/export/dump/
+Licensed under Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Data was filtered, rounded and sorted. Selected smaller stops in Sri Lanka are included.

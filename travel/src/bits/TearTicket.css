@@ -1,0 +1,36 @@
+.tear-ticket {
+  position: relative;
+  filter: drop-shadow(0 3px 6px #18355316);
+  height: 100%;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tear-ticket__piece, .tear-ticket__edge, .tear-ticket__fibres, .tear-ticket__paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.tear-ticket__piece--stub { outline: none; will-change: transform; }
+.tear-ticket__edge path { fill: none; stroke: var(--rim); stroke-width: 2; }
+.tear-ticket__paper { pointer-events: auto; background: var(--ticket-color); }
+.tear-ticket__paper--stub { background: var(--stub-color); cursor: grab; touch-action: none; }
+.tear-ticket[data-grabbing] .tear-ticket__paper--stub { cursor: grabbing; }
+.tear-ticket__stub:focus-visible { background: var(--raised); }
+@media (hover: hover) {
+  .tear-ticket__paper--stub:hover { background: var(--raised); }
+}
+.tear-ticket__content { position: absolute; inset: 0 var(--stub) 0 0; }
+.tear-ticket__stub {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--stub);
+  display: grid;
+  place-items: center;
+}
+.tear-ticket__fibres path { fill: none; stroke: #688ab2; stroke-linecap: round; opacity: 0; }
