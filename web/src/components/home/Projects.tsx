@@ -41,6 +41,7 @@ export function Projects() {
   return (
     <nav className="projects" aria-labelledby={id}>
       <h2 id={id} className="section-title">Projects</h2>
+      <p className="projects__intro">A few things I’m building for myself. All open source and free to use.</p>
       {projects.map(({ name, href, description, logo, preview }) => {
         const dots = `${id}-${name}`
         return (

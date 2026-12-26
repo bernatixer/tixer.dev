@@ -121,15 +121,20 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 12px;
-    font: 500 0.95rem/1.35 var(--font-mono, 'JetBrains Mono', monospace);
 }
 
-.projects .section-title {
+.projects .section-title,
+.projects__intro {
     grid-column: 1 / -1;
+}
+
+.projects__intro {
+    text-wrap: balance;
 }
 
 .projects .project {
     --icon-size: clamp(38px, 8vw, 57px);
+    font: 500 0.95rem/1.35 var(--font-mono, 'JetBrains Mono', monospace);
     position: relative;
     isolation: isolate;
     display: flex;
@@ -391,8 +396,9 @@
     }
 }
 
-/* Now section */
-.now-content p {
+/* Section copy */
+.now-content p,
+.projects__intro {
     position: relative;
     font-size: 0.95rem;
     line-height: 1.7;
