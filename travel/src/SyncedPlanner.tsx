@@ -17,6 +17,11 @@ type Props = {
   offerImport?: boolean
 }
 
+// Guest samples have the same fixed ID in every browser.
+function accountTrip(trip: Trip) {
+  return trip.id === sampleId ? { ...trip, id: uid(), sample: true } : trip
+}
+
 function ImportTrips({ account, api, close }: {
   account: string; api: Api; close: (active?: string) => void
 }) {
@@ -34,7 +39,7 @@ function ImportTrips({ account, api, close }: {
     try {
       for (const original of book.trips) {
         if (!selected.has(original.id) || done.has(original.id)) continue
-        const trip = original.id === sampleId ? { ...original, id: uid() } : original
+        const trip = accountTrip(original)
         try { await api('', 'POST', { trip }) }
         catch (e) {
           if (!(e instanceof TripError && e.status === 409)) throw e
@@ -159,7 +164,7 @@ export function SyncedPlanner({ api, account, userId, signOut, joined, offerImpo
     <Planner trips={trips} active={active} tools={tools} warning={warning} mode={owned ? 'owner' : 'editor'}
       select={setActive} save={next => store.edit(next)} remove={next => store.remove(next.id)}
       create={next => {
-        const newTrip = next.id === sampleId ? { ...next, id: uid() } : next
+        const newTrip = accountTrip(next)
         setActive(newTrip.id)
         store.edit(newTrip)
       }} />

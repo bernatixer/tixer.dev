@@ -38,6 +38,8 @@ The Worker stores account trips in D1. Trip checks for updates every 12 seconds 
 
 ## Deploy to Cloudflare Pages
 
+In the production [Clerk subdomain allowlist](https://clerk.com/docs/guides/dashboard/dns-domains/subdomain-allowlist), include both `focus.tixer.dev` and `trip.tixer.dev`. Without the Trip entry, Clerk rejects sign-in requests from the planner.
+
 [Deploy Trip](../.github/workflows/deploy-trip.yml) runs when changes to `travel/` or the workflow reach `main`. You can also run it from GitHub Actions on `main`. It tests the app, builds it with Node 24 and pnpm 11.24.0, then uploads only `dist/`. The deploy step uses the existing `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets. The build reads the same `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_API_URL` as Focus. Deploy the Worker and its D1 schema before publishing Trip. If you change the API or Clerk domain, update `public/_headers` too.
 
 On the first deployment, the script creates the `trip-tixer-dev` Pages project and registers `trip.tixer.dev` as a [custom domain](https://developers.cloudflare.com/pages/configuration/custom-domains/). In the DNS settings for `tixer.dev`, add a CNAME for `trip` pointing to the Pages hostname printed in the deployment log. Leave the wildcard and other records unchanged.

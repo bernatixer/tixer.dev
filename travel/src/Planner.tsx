@@ -143,7 +143,7 @@ export function Planner({ trips, active, save, create: add, remove, select, mode
         </button>)}</div>
         <div className="trip-list-actions">
           <button className="primary" onClick={newTrip}><Plus /> New trip</button>
-          {!trips.some(t => t.id === sampleId) && <button className="quiet" onClick={openSample}>Open sample</button>}
+          {!trips.some(t => t.id === sampleId || t.sample) && <button className="quiet" onClick={openSample}>Open sample</button>}
         </div>
       </Popover>}
     </main>

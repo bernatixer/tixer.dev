@@ -17,6 +17,7 @@ export type Stay = { name: string; link?: string; cost?: string; paid?: boolean;
 export type Day = { place?: Place; stay?: Stay | string; events?: Activity[] }
 export type Trip = {
   id: string
+  sample?: boolean
   title: string
   start: string
   end: string
