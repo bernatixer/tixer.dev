@@ -27,6 +27,13 @@ const projects = [
     logo: <path fillRule="evenodd" d="M2 2h15v15H2zM6 6h7v7H6z" />,
     preview: <path fillRule="evenodd" d="M2 2h15v15H2zM4 9h2v2h2V9h2V7h2V5h2v3h-2v2h-2v2H8v2H6v-2H4z" />,
   },
+  {
+    name: 'Trip',
+    href: 'https://trip.tixer.dev',
+    description: 'Itineraries and packing lists',
+    logo: <path d="M16 1h2v3l-5 5 2 7-2 2-4-6-4 3v2l-1 1-3-3 1-1h2l3-4-6-4 2-2 7 2 5-5z" />,
+    preview: <path fillRule="evenodd" d="M6 4V2h7v3h3v1h1v9h-1v1H3v-1H2V6h1V5h3zM8 5h3V4H8zM5 7v7h2V7zm7 0v7h2V7z" />,
+  },
 ]
 
 export function Projects() {
