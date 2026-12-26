@@ -7,6 +7,7 @@ import { StayPanel } from './StayPanel'
 import { useCalendarDrag } from './useCalendarDrag'
 import { PlacePicker } from './PlacePicker'
 import { normalize, places } from './places'
+import type { Target } from './map/route'
 
 type DaySelection = { day: number; type: 'city' | 'stay'; anchor: HTMLElement }
 type Editor = DaySelection | ActivitySelection
@@ -44,9 +45,9 @@ function DayEditor({ trip, save, edit, close }: Props & { edit: DaySelection; cl
 // Keep long trips scrollable without creating thousands of time-slot buttons.
 const windowSize = 60
 
-export function Itinerary({ trip, save }: Props) {
+export function Itinerary({ trip, save, target }: Props & { target?: Target }) {
   const scroller = useRef<HTMLDivElement>(null)
-  const [first, setFirst] = useState(0)
+  const [first, setFirst] = useState(Math.max(0, (target?.day ?? 0) - 20))
   const [edit, setEdit] = useState<Editor>()
   const [full, setFull] = useState(false)
   const count = lengthOf(trip.start, trip.end)
@@ -64,6 +65,28 @@ export function Itinerary({ trip, save }: Props) {
     return { day, label: dayLabel(iso), place, stay: stayDetails(info?.stay), events, layout: lanes(events, high * 60), sun: daylight(iso, place) }
   }), [size, offset, trip, high])
   const hours = Array.from({ length: high - low }, (_, i) => low + i)
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || !target) return
+    const column = el.querySelector<HTMLElement>('[data-day="' + target.day + '"]')
+    if (!column) return
+    const cell = target.id === 'stay' ? el.querySelectorAll<HTMLElement>('.stays button')[target.day - offset]
+      : target.id === 'city' ? undefined : document.getElementById(target.id)
+    const heading = el.querySelectorAll<HTMLElement>('.day-head .day')[target.day - offset]
+    const gutter = el.querySelector('.axis')!.getBoundingClientRect().width
+    el.scrollLeft += column.getBoundingClientRect().left - el.getBoundingClientRect().left
+      - gutter - Math.max(0, (el.clientWidth - gutter - column.clientWidth) / 2)
+    if (cell?.classList.contains('event')) {
+      el.scrollTop += cell.getBoundingClientRect().top - el.getBoundingClientRect().top - (el.clientHeight - cell.clientHeight) / 2
+    }
+    heading.classList.add('map-reveal')
+    cell?.classList.add('map-reveal')
+    const focus = cell ?? heading
+    focus.focus({ preventScroll: true })
+    const clear = () => { heading.classList.remove('map-reveal'); cell?.classList.remove('map-reveal') }
+    const timer = setTimeout(clear, 3500)
+    return () => { clearTimeout(timer); clear() }
+  }, [target])
   useEffect(() => {
     const el = scroller.current!
     function wheel(event: WheelEvent) {

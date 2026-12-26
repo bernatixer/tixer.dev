@@ -5,6 +5,7 @@ const notices = [
   ['React Bits', 'src/bits/LICENSE.md'],
   ['React and React DOM', 'node_modules/react/LICENSE'],
   ['Clerk React', 'node_modules/@clerk/react/LICENSE'],
+  ['MapLibre GL JS', 'node_modules/maplibre-gl/LICENSE.txt'],
   ['Lucide', 'node_modules/lucide-react/LICENSE'],
   ['SunCalc', 'node_modules/suncalc/LICENSE'],
 ]

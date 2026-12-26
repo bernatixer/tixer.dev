@@ -26,6 +26,7 @@
 .planner > section { flex: 1; min-height: 0; }
 .planner > header { flex: none; position: relative; z-index: 3; }
 .trip-info, .trip-heading { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.trip-info:has(.trip-heading h1:only-child) { column-gap: 16px; }
 .trip-heading { max-width: 100%; }
 .trip-header h1 {
   font: 510 1.8rem/1.2 var(--body);
@@ -42,6 +43,8 @@
   .day:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 }
 .trip-dates { flex: none; }
+.table .map-reveal { outline: 2px solid var(--accent); outline-offset: -3px; }
+.table .day.map-reveal { background: var(--raised); }
 .trip-dates, .axis, .times, .day small, .sun, .list h3 small, .pack-header strong {
   font: 500 .78rem/1.35 var(--body);
   color: var(--muted);

@@ -3,3 +3,11 @@ https://www.geonames.org/  •  https://download.geonames.org/export/dump/
 Licensed under Creative Commons Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 Data was filtered, rounded and sorted. Selected smaller stops in Sri Lanka are included.
+
+Map data © OpenStreetMap contributors. https://www.openstreetmap.org/copyright
+OpenFreeMap and OpenMapTiles supply the basemap. https://openfreemap.org/
+The Sri Lanka place index and simplified Nanu Oya–Ella rail geometry in /map/
+use the 25 December 2026 Geofabrik Sri Lanka extract under ODbL 1.0.
+https://download.geofabrik.de/asia/sri-lanka.html
+https://opendatacommons.org/licenses/odbl/1-0/
+Airport codes and coordinates from OurAirports. https://ourairports.com/data/

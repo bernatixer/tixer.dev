@@ -28,6 +28,16 @@ Open [localhost:3002](http://localhost:3002/). Enter a destination to start a tr
 
 The app searches a local [GeoNames](https://www.geonames.org/) index and uses [SunCalc](https://github.com/mourner/suncalc) for sunrise and sunset at city coordinates. Local terrain can change when the sun becomes visible.
 
+## Map
+
+Open **Map** in the Dock. Hover over a route for the day and time. Click or tap a route, pin or day to see the details. **Show in itinerary** highlights the matching entry in the calendar. Make changes there.
+
+For a precise pin, use coordinates such as `6.87, 81.05` or paste a map link that includes them. For a route, enter both stops in the location field, for example `Nanu Oya → Ella` or `CMB → BCN`. Include “train”, “bus” or “ferry” in a travel activity’s title to choose its icon. Use the **Flight** category for flights.
+
+Trip looks up cities, airports and a selection of Sri Lankan sights and stays on your device. It marks a fallback pin **City only**. The sample train follows the railway from Nanu Oya to Ella. Other lines connect stops and may differ from the route you took.
+
+[MapLibre](https://maplibre.org/) loads tiles for the area in view from [OpenFreeMap](https://openfreemap.org/). Trip keeps booking links and place searches out of those requests. The [data notice](public/NOTICE.txt) lists the sources.
+
 ## Accounts and sharing
 
 Guests save trips under `roam.trips.v1` in the current browser. Clearing site data removes them. Select **Sign in** to use a Focus account or create one. Choose which trips to move into the account. Trip removes each local copy after the Worker confirms the upload. You can move the rest later from **Account → Import from this device**.
