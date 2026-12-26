@@ -15,6 +15,9 @@ function task(id, columnId, order, count = 0) {
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
   let tasks = [task('long', 'doing', 1, 5), task('short', 'doing', 2), task('first', 'inbox', 1), task('last', 'inbox', 2)]
+  const links = ['https://refactoringui.com/', 'https://aiforui.dev/']
+  tasks[1].description = links.join('\n')
+  tasks[0].milestones[1].text = 'See [guide](https://example.com/guide) or www.example.com.'
   const writes = []
   await page.route('**/__test/token*', route => route.fulfill({ json: { token: 'preview' } }))
   await page.route(/^http:\/\/(?:localhost|127\.0\.0\.1):\d+\/api\//, route => {
@@ -34,7 +37,29 @@ try {
   const long = card('long')
   await long.waitFor()
   await page.evaluate(() => document.fonts.ready)
-  const shortHeight = (await card('short').boundingBox()).height
+  const short = card('short')
+  const shortHeight = (await short.boundingBox()).height
+  await short.hover()
+  assert.equal(await short.locator('.active-milestones').count(), 0)
+  assert.equal(await long.locator('.milestone-add').count(), 0)
+  assert.equal(await long.getByRole('checkbox').count(), 5)
+  assert.deepEqual(await long.getByRole('link').evaluateAll(nodes => nodes.map(a => a.href)),
+    ['https://example.com/guide', 'https://www.example.com/'])
+  await short.getByRole('button', { name: 'Show details' }).click()
+  await short.getByPlaceholder('Add milestone…').waitFor()
+  const anchors = short.getByRole('link')
+  assert.deepEqual(await anchors.evaluateAll(nodes => nodes.map(a => a.href)), links)
+  await page.context().route(links[0], route => route.fulfill({ body: 'Example' }))
+  const [popup] = await Promise.all([page.waitForEvent('popup'), anchors.first().click()])
+  assert.equal(popup.url(), links[0])
+  await popup.close()
+  assert.equal(await short.locator('textarea').count(), 0)
+  await short.getByRole('button', { name: 'Edit description' }).press('Enter')
+  const editor = short.getByLabel('Task description')
+  assert.equal(await editor.inputValue(), links.join('\n'))
+  await editor.press('Escape')
+  await short.getByRole('button', { name: 'Hide details' }).click()
+  assert.equal((await short.boundingBox()).height, shortHeight)
   await long.getByRole('button', { name: 'Show details' }).click()
   assert.equal((await card('short').boundingBox()).height, shortHeight)
   assert((await long.boundingBox()).height > shortHeight)

@@ -654,20 +654,9 @@ button.task-title {
     color: var(--acid);
 }
 
-/* Keep To Do in place when the add field appears. */
-@media (hover: hover) {
-    .task-card[data-task-id]:not(:hover, :focus-within, .expanded) .milestone-add:has(:placeholder-shown) {
-        opacity: 0;
-    }
-}
-
 @media (hover: none) {
     .milestone-add {
         min-height: 32px;
-    }
-
-    .task-card[data-task-id]:not(.expanded) .milestone-add {
-        display: none;
     }
 
     .task-card[data-task-id]:not(.expanded) .milestone-delete {
@@ -712,18 +701,19 @@ button.task-title {
     pointer-events: none;
 }
 
-/* Markdown links inside milestone text */
-.milestone-link {
+.task-link {
     color: var(--acid);
-    text-decoration: none;
-    border-bottom: 1px solid rgba(var(--acid-rgb), 0.35);
+    text-decoration: underline;
+    text-decoration-color: rgba(var(--acid-rgb), 0.5);
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
 }
 
-.milestone-link:hover {
-    border-bottom-color: currentColor;
+@media (hover: hover) {
+    .task-link:hover { text-decoration-color: currentColor; }
 }
 
-.milestone-item.completed .milestone-link {
+.milestone-item.completed .task-link {
     color: inherit;
 }
 
@@ -1269,6 +1259,7 @@ button.task-title {
 }
 
 .task-description {
+    position: relative;
     width: 100%;
     text-align: left;
     font-family: inherit;
@@ -1285,7 +1276,26 @@ button.task-title {
     white-space: pre-wrap;
 }
 
-.task-description:hover {
+/* Let the whole description start an edit, with links above the edit target. */
+.task-description-edit {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    background: none;
+    border: 0;
+    color: var(--bone);
+    cursor: text;
+    padding: 6px 4px;
+}
+
+.task-description-edit svg { display: none; }
+.task-description:has(a) { padding-right: 28px; }
+.task-description:has(a) .task-description-edit svg { display: block; cursor: pointer; }
+.task-description .task-link { position: relative; }
+
+.task-description:is(:hover, :focus-within) {
     opacity: 1;
 }
 

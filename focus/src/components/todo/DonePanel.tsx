@@ -5,6 +5,7 @@
 import { FC, useState, useEffect, useMemo } from 'react'
 import type { Task, ColumnId } from '@/todo/types'
 import { StatusCircle } from './StatusCircle'
+import { TaskText } from './TaskText'
 import { useMoveTask } from '@/hooks/useTasks'
 import { composeStandup, isAiEnabled } from '@/api/ai'
 
@@ -229,7 +230,7 @@ export const DonePanel: FC<DonePanelProps> = ({ isOpen, onClose, tasks }) => {
                     {isExpanded && hasDetails && (
                       <div className="done-panel-details">
                         {task.description && (
-                          <div className="done-panel-description">{task.description}</div>
+                          <div className="done-panel-description"><TaskText text={task.description} /></div>
                         )}
                         {task.milestones.length > 0 && (
                           <ul className="done-panel-milestones">
@@ -241,7 +242,7 @@ export const DonePanel: FC<DonePanelProps> = ({ isOpen, onClose, tasks }) => {
                                 <span className="done-panel-milestone-mark">
                                   {m.completed ? '✓' : '·'}
                                 </span>
-                                <span>{m.text}</span>
+                                <span><TaskText text={m.text} /></span>
                               </li>
                             ))}
                           </ul>

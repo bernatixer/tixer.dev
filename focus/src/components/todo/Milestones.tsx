@@ -1,47 +1,12 @@
-import { FC, KeyboardEvent, ReactNode, RefObject } from 'react'
+import { FC, KeyboardEvent, RefObject } from 'react'
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Milestone } from '@/todo/types'
-
-// Markdown links: [label](url). Only http(s)/mailto get linkified.
-const LINK_RE = /\[([^\]]+)\]\(([^)\s]+)\)/g
-const isSafeHref = (url: string) => /^(https?:\/\/|mailto:)/i.test(url)
-
-const renderMilestoneText = (text: string): ReactNode => {
-  const parts: ReactNode[] = []
-  let last = 0
-
-  for (const match of text.matchAll(LINK_RE)) {
-    const [raw, label, url] = match
-    const start = match.index ?? 0
-    if (start > last) parts.push(text.slice(last, start))
-    parts.push(
-      isSafeHref(url) ? (
-        <a
-          key={start}
-          className="milestone-link"
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={e => e.stopPropagation()}
-          title={url}
-        >
-          {label}
-        </a>
-      ) : (
-        raw
-      )
-    )
-    last = start + raw.length
-  }
-
-  if (last === 0) return text
-  parts.push(text.slice(last))
-  return parts
-}
+import { TaskText } from './TaskText'
 
 interface MilestonesSectionProps {
   milestones: Milestone[]
+  showAdd?: boolean
   onToggle: (milestoneId: string) => void
   onDelete?: (milestoneId: string) => void
   onReorder?: (from: number, to: number) => void
@@ -93,7 +58,7 @@ const MilestoneRow: FC<MilestoneRowProps> = ({ milestone, count, onToggle, onDel
         onChange={() => onToggle(milestone.id)}
       />
       <span className="milestone-text">
-        {renderMilestoneText(milestone.text)}
+        <TaskText text={milestone.text} />
       </span>
       {onDelete && (
         <button
@@ -116,6 +81,7 @@ const MilestoneRow: FC<MilestoneRowProps> = ({ milestone, count, onToggle, onDel
 
 export const MilestonesSection: FC<MilestonesSectionProps> = ({
   milestones,
+  showAdd = true,
   onToggle,
   onDelete,
   onReorder,
@@ -125,6 +91,8 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
   inputRef,
 }) => {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
+
+  if (!showAdd && !milestones.length) return null
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
@@ -165,17 +133,19 @@ export const MilestonesSection: FC<MilestonesSectionProps> = ({
         </DndContext>
       )}
 
-      <div className="milestone-add">
-        <input
-          ref={inputRef}
-          type="text"
-          className="milestone-add-input"
-          value={newMilestoneText}
-          onChange={e => onNewMilestoneTextChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Add milestone…"
-        />
-      </div>
+      {showAdd && (
+        <div className="milestone-add">
+          <input
+            ref={inputRef}
+            type="text"
+            className="milestone-add-input"
+            value={newMilestoneText}
+            onChange={e => onNewMilestoneTextChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Add milestone…"
+          />
+        </div>
+      )}
     </div>
   )
 }

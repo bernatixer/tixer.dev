@@ -10,6 +10,7 @@ import { useTaskAge, formatAge } from '@/hooks/useAppState'
 import { useToggleMilestone, useUnblockTask, useUpdateTask, useAddMilestone, useDeleteMilestone, useMoveTask, useDeleteTask } from '@/hooks/useTasks'
 import { DueDateBadge } from './DueDateBadge'
 import { MilestonesSection, ProgressChip } from './Milestones'
+import { TaskText } from './TaskText'
 import { StatusCircle } from './StatusCircle'
 import { PriorityPill } from './PriorityPill'
 import { TagEditor } from './TagEditor'
@@ -349,13 +350,15 @@ export const TaskCard: FC<TaskCardProps> = memo(({
             placeholder="Add a description..."
           />
         ) : (
-          <button
-            type="button"
-            className={`task-description ${!task.description ? 'empty' : ''}`}
-            onClick={handleDescriptionClick}
-          >
-            {task.description || 'Add a description...'}
-          </button>
+          <div className={`task-description ${!task.description ? 'empty' : ''}`}>
+            <button type="button" className="task-description-edit" onClick={handleDescriptionClick}
+              aria-label={task.description ? 'Edit description' : 'Add a description'}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3 17.25V21h3.75L18 9.75 14.25 6 3 17.25ZM20.7 7.05a1 1 0 0 0 0-1.42l-2.33-2.33a1 1 0 0 0-1.42 0l-1.7 1.7L19 8.75Z" />
+              </svg>
+            </button>
+            {task.description ? <TaskText text={task.description} /> : 'Add a description...'}
+          </div>
         )}
       </div>
 
@@ -470,6 +473,7 @@ export const TaskCard: FC<TaskCardProps> = memo(({
       {showDetails && (
         <MilestonesSection
           milestones={task.milestones}
+          showAdd={expanded}
           onToggle={handleMilestoneToggle}
           onDelete={handleMilestoneDelete}
           onReorder={handleMilestoneReorder}
