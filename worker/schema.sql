@@ -195,3 +195,23 @@ CREATE TABLE IF NOT EXISTS meal_estimate_usage (
     count INTEGER NOT NULL,
     PRIMARY KEY (user_id, date)
 );
+
+CREATE TABLE IF NOT EXISTS trips (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL,
+    document TEXT NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    invite_hash TEXT UNIQUE,
+    invite_expires TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_trips_owner ON trips(owner_id);
+
+CREATE TABLE IF NOT EXISTS trip_members (
+    trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL,
+    id TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    PRIMARY KEY (trip_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_trip_members_user ON trip_members(user_id);

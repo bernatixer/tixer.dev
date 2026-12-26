@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
-import { DEFAULT_AUTHORIZED_PARTIES, requireAuth, requireFinanceAuth } from "./auth";
+import { DEFAULT_AUTHORIZED_PARTIES, TRIP_ORIGINS, requireAuth, requireFinanceAuth } from "./auth";
+import { trips } from "./handlers/trips";
 import { health } from "./handlers/health";
 import { getPostHog } from "./posthog";
 import { dailyStandup } from "./handlers/ai";
@@ -49,7 +50,7 @@ import type { Env, Variables } from "./types";
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 const ALLOWED_ORIGINS = new Set<string>(DEFAULT_AUTHORIZED_PARTIES);
-const isPrivatePath = (path: string) => /^\/api\/(?:finance|plans)(?:\/|$)/.test(path);
+const isPrivatePath = (path: string) => /^\/api\/(?:finance|plans|trips)(?:\/|$)/.test(path);
 
 app.use("*", async (c, next) => {
   if (isPrivatePath(c.req.path)) c.header("Cache-Control", "no-store");
@@ -59,7 +60,10 @@ app.use("*", async (c, next) => {
 app.use(
   "*",
   cors({
-    origin: (origin) => (origin && ALLOWED_ORIGINS.has(origin) ? origin : null),
+    origin: (origin, c) => {
+      const allowed = /^\/api\/trips(?:\/|$)/.test(c.req.path) ? TRIP_ORIGINS.includes(origin) : ALLOWED_ORIGINS.has(origin);
+      return allowed ? origin : null;
+    },
     credentials: true,
     allowHeaders: ["authorization", "content-type"],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -88,6 +92,7 @@ financeApp.delete("/vault", deleteFinanceVault);
 financeApp.all("/vault", c => c.json({ error: "Method not allowed" }, 405));
 financeApp.all("*", c => c.json({ error: "Finance endpoint not found" }, 404));
 app.route("/api/finance", financeApp);
+app.route("/api/trips", trips);
 
 const protectedApp = new Hono<{ Bindings: Env; Variables: Variables }>();
 protectedApp.use("*", requireAuth);

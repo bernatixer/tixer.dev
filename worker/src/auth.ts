@@ -66,20 +66,24 @@ export const requireAuth: MiddlewareHandler<{ Bindings: Env; Variables: Variable
     await next();
   };
 
-export const requireFinanceAuth: MiddlewareHandler<{ Bindings: Env; Variables: Variables }> =
-  async (c, next) => {
+export const TRIP_ORIGINS = [
+  "https://trip.tixer.dev", "http://localhost:3002", "http://127.0.0.1:3002",
+];
+
+function sessionAuth(service: "Finance" | "Trip"): MiddlewareHandler<{ Bindings: Env; Variables: Variables }> {
+  return async (c, next) => {
     const header = c.req.header("authorization");
     const token = header?.startsWith("Bearer ") ? header.slice(7) : "";
     if (!token || token.length > 16384) return c.json({ error: "Unauthorized" }, 401);
 
     let key: KeyLike;
     let parties: readonly string[];
+    const issuer = c.env.CLERK_ISSUER_URL || (service === "Trip" ? "https://clerk.tixer.dev" : undefined);
     try {
-      const issuer = c.env.CLERK_ISSUER_URL;
       if (!issuer || new URL(issuer).origin !== issuer || !c.env.CLERK_PEM_PUBLIC_KEY) {
         throw new Error();
       }
-      parties = c.env.CLERK_AUTHORIZED_PARTIES === undefined
+      parties = service === "Trip" ? TRIP_ORIGINS : c.env.CLERK_AUTHORIZED_PARTIES === undefined
         ? DEFAULT_AUTHORIZED_PARTIES
         : c.env.CLERK_AUTHORIZED_PARTIES.split(",").map(value => value.trim());
       if (!parties.length || parties.some(origin => !origin || new URL(origin).origin !== origin)) {
@@ -87,13 +91,12 @@ export const requireFinanceAuth: MiddlewareHandler<{ Bindings: Env; Variables: V
       }
       key = await getPublicKey(c.env.CLERK_PEM_PUBLIC_KEY);
     } catch {
-      return c.json({ error: "Finance unavailable" }, 503);
+      return c.json({ error: service + " unavailable" }, 503);
     }
 
     try {
-      // boffin: kept finance session requirements separate from the board's older token contract.
       const { payload } = await jwtVerify(token, key, {
-        algorithms: [ALG], issuer: c.env.CLERK_ISSUER_URL,
+        algorithms: [ALG], issuer,
         requiredClaims: ["exp", "nbf", "sub", "sid", "azp"],
       });
       if (typeof payload.sub !== "string" || !payload.sub.trim() || payload.sub.length > 256 ||
@@ -109,3 +112,7 @@ export const requireFinanceAuth: MiddlewareHandler<{ Bindings: Env; Variables: V
     }
     await next();
   };
+}
+
+export const requireFinanceAuth = sessionAuth("Finance");
+export const requireTripAuth = sessionAuth("Trip");
