@@ -34,6 +34,8 @@ Trips live in this browser’s local storage under `roam.trips.v1`. Clearing sit
 
 On the first deployment, the script creates the `trip-tixer-dev` Pages project and registers `trip.tixer.dev` as a [custom domain](https://developers.cloudflare.com/pages/configuration/custom-domains/). In the DNS settings for `tixer.dev`, add a CNAME for `trip` pointing to the Pages hostname printed in the deployment log. Leave the wildcard and other records unchanged.
 
+If the domain is still pending after the CNAME resolves, run **Deploy Trip** again. The script checks the DNS target before asking Cloudflare to [retry validation](https://developers.cloudflare.com/api/pages/domains/validation/methods/retry/).
+
 Once Cloudflare marks the domain active, open [Trip](https://trip.tixer.dev/), create a trip, then reload [the new trip page](https://trip.tixer.dev/new). Cancel should return to your saved itinerary. Pages serves `index.html` for `/new` through its [single-page app fallback](https://developers.cloudflare.com/pages/configuration/serving-pages/).
 
 ## Development
