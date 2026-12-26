@@ -1,6 +1,6 @@
 # Trip
 
-Trip is a local travel planner for `trip.tixer.dev`. Run these commands from `travel/` with Node 24 and pnpm.
+Trip is a travel planner for `trip.tixer.dev`. Run these commands from `travel/` with Node 24 and pnpm.
 
 ```sh
 pnpm install
@@ -20,17 +20,25 @@ Open [localhost:3002](http://localhost:3002/). Enter a destination to start a tr
 - Drag an activity to change its day or time in 15-minute steps. Hold it near the edge to scroll. Press Escape to cancel. A conflicting drop leaves your plans unchanged.
 - Select an activity to see its details. Use the pencil to edit it. The calendar limits day selection to your trip dates. Type times as `15:30` or `1530`, or press the up and down arrows for 15-minute steps. Split overnight activities at midnight.
 - Add a place or street address to search for it in Google Maps near that day's city. Paste a map link to open it directly.
-- Choose **Flight** to save an optional flight code. The app stores it locally and does not check live flight status.
+- Choose **Flight** to save an optional flight code. Trip does not check live flight status.
 - Click the stay row to add a name or paste a booking or map link. You can record the cost in any currency, check **Paid**, and keep a booking ID in the notes.
 - In **Packing list**, type in the empty row and press Enter to add another item. Use the pencil to rename, move or delete an item.
 - Use **My trips** to switch trips. Changing a start date shifts the plan by the same number of days.
 - To navigate the Dock with a keyboard, use Tab to reach it, then the up and down arrows to move between buttons. Home and End jump to the first and last buttons. Press Enter to select one.
 
-Trips live in this browser’s local storage under `roam.trips.v1`. Clearing site data removes them. Each site has separate storage, so trips you create on localhost or the Pages URL stay there. There’s no account, server sync or sharing. The app searches a local [GeoNames](https://www.geonames.org/) index and uses [SunCalc](https://github.com/mourner/suncalc) for sunrise and sunset at city coordinates. Local terrain can change when the sun becomes visible.
+The app searches a local [GeoNames](https://www.geonames.org/) index and uses [SunCalc](https://github.com/mourner/suncalc) for sunrise and sunset at city coordinates. Local terrain can change when the sun becomes visible.
+
+## Accounts and sharing
+
+Guests save trips under `roam.trips.v1` in the current browser. Clearing site data removes them. Select **Sign in** to use a Focus account or create one. Choose which trips to move into the account. Trip removes each local copy after the Worker confirms the upload. You can move the rest later from **Account → Import from this device**.
+
+Select **Share → Create invite link** and send the link to your travel companions. Anyone with the link can sign in and join for seven days. Members can see and edit all plans, including booking notes, payments and the shared packing list. Only the owner can delete the trip or manage access. Turning off a link keeps existing members. Removing a member also turns off the link. To leave a shared trip, select **Edit trip → Leave**.
+
+The Worker stores account trips in D1. Trip checks for updates every 12 seconds while the tab is visible and when you return to it. It pauses refresh while you edit. If edits conflict, keep a private copy or discard your changes. If a save fails, keep the tab open and retry.
 
 ## Deploy to Cloudflare Pages
 
-[Deploy Trip](../.github/workflows/deploy-trip.yml) runs when changes to `travel/` or the workflow reach `main`. You can also run it from GitHub Actions on `main`. It tests the app, builds it with Node 24 and pnpm 11.24.0, then uploads only `dist/`. The deploy step uses the existing `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets. Trip needs no runtime secrets or database.
+[Deploy Trip](../.github/workflows/deploy-trip.yml) runs when changes to `travel/` or the workflow reach `main`. You can also run it from GitHub Actions on `main`. It tests the app, builds it with Node 24 and pnpm 11.24.0, then uploads only `dist/`. The deploy step uses the existing `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets. The build reads the same `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_API_URL` as Focus. Deploy the Worker and its D1 schema before publishing Trip. If you change the API or Clerk domain, update `public/_headers` too.
 
 On the first deployment, the script creates the `trip-tixer-dev` Pages project and registers `trip.tixer.dev` as a [custom domain](https://developers.cloudflare.com/pages/configuration/custom-domains/). In the DNS settings for `tixer.dev`, add a CNAME for `trip` pointing to the Pages hostname printed in the deployment log. Leave the wildcard and other records unchanged.
 
@@ -39,6 +47,8 @@ If the domain is still pending after the CNAME resolves, run **Deploy Trip** aga
 Once Cloudflare marks the domain active, open [Trip](https://trip.tixer.dev/), create a trip, then reload [the new trip page](https://trip.tixer.dev/new). Cancel should return to your saved itinerary. Pages serves `index.html` for `/new` through its [single-page app fallback](https://developers.cloudflare.com/pages/configuration/serving-pages/).
 
 ## Development
+
+Without a publishable key, the dev server runs in guest mode. To test accounts, set `VITE_CLERK_PUBLISHABLE_KEY` in `travel/.env.local` to a Clerk development key. Set the corresponding `CLERK_PEM_PUBLIC_KEY` and `CLERK_ISSUER_URL` in `worker/.dev.vars`. From `worker/`, run `pnpm db:apply:local` and `pnpm dev`. Trip uses `http://localhost:5555/api` unless you set `VITE_API_URL`.
 
 `pnpm test` runs the model tests. `pnpm build` type-checks and builds the app into `dist/`. To refresh the bundled place data from GeoNames, run `python3 scripts/places.py`. The [data notice](public/NOTICE.txt) covers the source and changes.
 

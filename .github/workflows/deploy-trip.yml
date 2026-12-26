@@ -38,7 +38,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-      - run: pnpm build
+      - run: |
+          test -n "$VITE_CLERK_PUBLISHABLE_KEY" && test -n "$VITE_API_URL" || exit 1
+          pnpm build
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
       - name: Publish to Cloudflare Pages
         run: node scripts/deploy.mjs

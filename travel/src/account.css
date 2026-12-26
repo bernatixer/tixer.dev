@@ -1,0 +1,63 @@
+.trip-header, .account-tools, .cloud-button, .shared-label, .member, .share-content small, .import-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.trip-header { justify-content: space-between; }
+.account-tools { flex: none; }
+.welcome > .account-tools {
+  position: absolute;
+  top: clamp(12px, 3.5vh, 32px);
+  right: clamp(18px, 5vw, 52px);
+}
+.cloud-button, .profile {
+  color: var(--ink);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--rim);
+  min-height: 38px;
+  font: 520 .87rem var(--body);
+}
+.cloud-button svg, .shared-label svg, .share-content small svg { width: 16px; height: 16px; }
+.profile { padding: 0; width: 38px; background: var(--accent); color: white; }
+.shared-label { font-size: .82rem; padding-inline: 5px; }
+.cloud-button[aria-expanded=true] { color: var(--accent); background: white; }
+@media (hover: hover) {
+  .cloud-button:hover { background: white; }
+  .profile:hover { background: #2049af; }
+}
+.account-page, .share-content, .auth-page > div {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.auth-page > div { justify-items: center; max-width: 100%; }
+.auth-page { padding-inline: 8px; }
+.account-page {
+  width: min(100%, 410px);
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid var(--rim);
+  border-radius: 22px;
+  box-shadow: var(--float);
+  background: var(--glass);
+}
+.account-page h1 { font-size: 1.65rem; }
+.import-row, .member { padding-top: 10px; border-top: 1px solid var(--line); }
+.import-row { cursor: pointer; gap: 12px; }
+.import-row input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.import-row span, .member span { overflow-wrap: anywhere; flex: 1; }
+.import-row small { display: block; margin-top: 3px; }
+.share-content { gap: 10px; }
+.share-content .quiet { background: var(--hover); }
+.share-content .member button { padding: 5px; }
+.share-content .member .quiet { background: transparent; }
+.sync-warning { padding: 9px 14px; border-radius: 12px; }
+.sync-warning button { padding: 5px 8px; }
+@media (max-width: 620px) {
+  .account-tools button.cloud-button { padding: 0; width: 38px; }
+  .cloud-button span { display: none; }
+  .shared-label { font-size: 0; gap: 0; }
+}

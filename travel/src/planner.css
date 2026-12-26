@@ -25,7 +25,7 @@
 .planner .dock-dot { background: var(--accent); }
 .planner > section { flex: 1; min-height: 0; }
 .planner > header { flex: none; position: relative; z-index: 3; }
-.trip-header, .trip-heading { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.trip-info, .trip-heading { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .trip-heading { max-width: 100%; }
 .trip-header h1 {
   font: 510 1.8rem/1.2 var(--body);
@@ -274,7 +274,7 @@ progress::-webkit-progress-value { background: var(--accent); }
   .planner .actions button { font-size: .85rem; padding-inline: 7px; }
 }
 @media (max-width: 620px) {
-  .trip-header { flex-direction: column; align-items: flex-start; gap: 0; }
+  .trip-info { flex-direction: column; align-items: flex-start; gap: 0; }
   .trip-dates { font-size: .73rem; }
 }
 @media (max-height: 540px) {

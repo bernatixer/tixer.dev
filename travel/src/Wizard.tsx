@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, X } from 'lucide-react'
 import Stepper, { Step } from './bits/Stepper'
 import { FoldSendIcon } from './bits/FoldSendIcon'
@@ -9,9 +9,9 @@ import { normalize, places, type Result } from './places'
 import { lengthOf, uid, type Trip } from './model'
 import { TripDates } from './Calendar'
 
-type Props = { create: (trip: Trip) => void; sample?: () => void; cancel?: () => void }
+type Props = { tools?: ReactNode; create: (trip: Trip) => void; sample?: () => void; cancel?: () => void }
 
-export function Wizard({ create, sample, cancel }: Props) {
+export function Wizard({ create, sample, cancel, tools }: Props) {
   const page = useRef<HTMLElement>(null)
   const returning = Boolean(cancel)
   const [step, setStep] = useState(1)
@@ -94,6 +94,7 @@ export function Wizard({ create, sample, cancel }: Props) {
   </form>
   return <main className="welcome" ref={page} tabIndex={-1} aria-label="New trip">
     <img className="backdrop" src={sample ? '/rail.jpg' : '/coast.jpg'} alt="" />
+    {tools}
     {cancel && <button type="button" className="quiet cancel-trip" onClick={cancel}><X /> Cancel</button>}
     <div className="setup" data-step={step}>
       {form}

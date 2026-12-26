@@ -104,9 +104,9 @@ export function Popover({ anchor, title, close, children, heading, tools, side =
   </section>
 }
 
-export function Actions({ close, remove, save = 'Save' }: { close: () => void; remove?: () => void; save?: string }) {
+export function Actions({ close, remove, save = 'Save', removeLabel = 'Delete' }: { close: () => void; remove?: () => void; save?: string; removeLabel?: string }) {
   return <div className="actions">
-    {remove && <button className="remove" type="button" onClick={remove}><Trash2 /> Delete</button>}
+    {remove && <button className="remove" type="button" onClick={remove}><Trash2 /> {removeLabel}</button>}
     <button type="button" className="quiet" onClick={close}>Cancel</button>
     <button type="submit" className="primary">{save}</button>
   </div>

@@ -12,7 +12,7 @@ worker/     API + D1        → /api/*             (Cloudflare Workers)
 docs/       Built output of web/ — committed; what GitHub Pages serves
 ```
 
-The pieces are independent — no shared bundle, no shared runtime, no shared auth. They only share this repo and the `tixer.dev` apex domain.
+Each frontend builds and deploys independently. Focus and Trip share a Clerk application and a Worker. Each app has its own tables in D1.
 
 ## Design language
 
@@ -32,7 +32,7 @@ This duplication is **intentional** — both apps stay independently deployable 
 
 - **React 18 + Vite** for `web/`, `focus/` and `travel/`
 - **Cloudflare Workers + Hono + D1** for the API
-- **Clerk** for auth (in Focus only; landing page is anonymous)
+- **Clerk** for Focus and optional Trip accounts
 - **z.ai / GLM-4.5-flash** for the AI standup composer
 - **TanStack Query** for client cache + mutations
 - **pnpm** as the package manager
@@ -86,7 +86,7 @@ VITE_MOCK_GOALS=1                          # optional, defaults to 1 in dev
 Set via `wrangler secret put …` for prod, or `.dev.vars` for local:
 
 ```
-CLERK_PEM_PUBLISHABLE_KEY=...
+CLERK_PEM_PUBLIC_KEY=...
 CLERK_ISSUER_URL=...                       # optional
 ZAI_API_KEY=...
 ```
@@ -124,7 +124,7 @@ This repo has **no incremental migrations system** — `schema.sql` is the singl
 
 ### Trip deploy flow
 
-GitHub Actions runs the tests and publishes `travel/dist/` to the `trip-tixer-dev` Cloudflare Pages project. Trip stores itineraries in the browser. See [Trip setup and DNS](travel/README.md#deploy-to-cloudflare-pages).
+GitHub Actions runs the tests and publishes `travel/dist/` to the `trip-tixer-dev` Cloudflare Pages project. Guests save trips in the browser. Signed-in travelers sync and share trips through the Worker. See [Trip setup and DNS](travel/README.md#deploy-to-cloudflare-pages).
 
 ### Landing page deploy
 
